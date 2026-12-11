@@ -1,0 +1,1629 @@
+
+/* ========================================
+   SYSTEM BREACH — HOME SCREEN
+   ======================================== */
+
+.home-screen {
+  --menu-cyan: #35bbd4;
+  --menu-light: #e9f8ff;
+  --menu-muted: #91a9bf;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+
+  background: #060b16;
+  color: var(--menu-light);
+
+  font-family: "Segoe UI", Arial, sans-serif;
+
+  isolation: isolate;
+}
+
+.home-screen * {
+  box-sizing: border-box;
+}
+
+.home-screen[hidden] {
+  display: none !important;
+}
+
+/* ========================================
+   SPACE BACKGROUND
+   ======================================== */
+
+.home-background {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+
+  overflow: hidden;
+
+  background: radial-gradient(
+    ellipse at 80% 50%,
+    #19364e 0%,
+    #0d1c30 35%,
+    #060b16 75%
+  );
+}
+
+.home-nebula {
+  position: absolute;
+  inset: 0;
+
+  background:
+    radial-gradient(
+      ellipse at 80% 30%,
+      rgba(35, 130, 185, 0.15),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 25% 80%,
+      rgba(63, 70, 150, 0.12),
+      transparent 40%
+    );
+
+  pointer-events: none;
+}
+
+/* ========================================
+   ANIMATED STARS
+   ======================================== */
+
+.home-stars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.home-star {
+  position: absolute;
+  display: block;
+
+  border-radius: 50%;
+  background: #d8efff;
+
+  opacity: var(--star-opacity, 0.5);
+
+  animation-name: homeTwinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.home-star.bright-star {
+  background: #ffffff;
+
+  box-shadow:
+    0 0 5px #ffffff,
+    0 0 12px #77cfff;
+}
+
+@keyframes homeTwinkle {
+  0%, 100% {
+    opacity: var(--star-opacity);
+    transform: scale(0.8);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+/* ========================================
+   BLUE PLANET
+   ======================================== */
+
+.home-planet {
+  position: absolute;
+
+  right: -13vw;
+  top: 50%;
+
+  width: 62vw;
+  height: 62vw;
+
+  min-width: 580px;
+  min-height: 580px;
+
+  border-radius: 50%;
+
+  transform: translateY(-45%) rotate(-18deg);
+
+  background: radial-gradient(
+    circle at 25% 25%,
+    #429ec7 0%,
+    #22688e 28%,
+    #16445f 50%,
+    #10283e 75%,
+    #081322 100%
+  );
+
+  box-shadow:
+    0 0 30px rgba(53, 187, 212, 0.35),
+    0 0 90px rgba(53, 187, 212, 0.15),
+    inset 10px 5px 35px rgba(133, 225, 255, 0.2);
+
+  overflow: hidden;
+}
+
+.planet-atmosphere {
+  position: absolute;
+  inset: 0;
+
+  border-radius: 50%;
+  border: 3px solid rgba(133, 225, 255, 0.35);
+
+  box-shadow:
+    inset 0 0 40px rgba(98, 201, 255, 0.3);
+}
+
+.planet-surface {
+  position: absolute;
+  inset: 0;
+
+  border-radius: 50%;
+
+  background: repeating-linear-gradient(
+    8deg,
+    transparent 0px,
+    transparent 75px,
+    rgba(126, 203, 240, 0.07) 85px,
+    rgba(126, 203, 240, 0.13) 110px,
+    transparent 145px
+  );
+
+  animation: planetDrift 35s linear infinite;
+}
+
+.planet-shadow {
+  position: absolute;
+  inset: 0;
+
+  border-radius: 50%;
+
+  background: linear-gradient(
+    135deg,
+    transparent 20%,
+    rgba(5, 12, 25, 0.12) 50%,
+    rgba(5, 12, 25, 0.85) 100%
+  );
+}
+
+@keyframes planetDrift {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: 0 300px;
+  }
+}
+
+/* ========================================
+   TOP STATUS
+   ======================================== */
+
+.home-top-status {
+  position: absolute;
+  top: 35px;
+  right: 40px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+
+  color: #a5d9ed;
+}
+
+.home-status-dot,
+.character-label-dot {
+  width: 8px;
+  height: 8px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+  background: #4ade80;
+
+  box-shadow: 0 0 12px #4ade80;
+
+  animation: statusPulse 2s ease-in-out infinite;
+}
+
+@keyframes statusPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ========================================
+   MAIN MENU LAYOUT
+   ======================================== */
+
+.home-content {
+  position: absolute;
+
+  left: 7.5vw;
+  top: 50%;
+
+  transform: translateY(-50%);
+
+  width: 43vw;
+  max-width: 650px;
+
+  z-index: 5;
+
+  text-align: left;
+
+  animation: homeEntrance 0.8s ease-out;
+}
+
+@keyframes homeEntrance {
+  from {
+    opacity: 0;
+    transform: translate(-25px, -50%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+/* ========================================
+   GAME BRANDING
+   ======================================== */
+
+.home-brand {
+  margin-bottom: 30px;
+}
+
+.home-station-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  margin-bottom: 15px;
+
+  color: #7bc9e6;
+
+  font-size: clamp(10px, 1vw, 15px);
+  font-weight: 600;
+  letter-spacing: 5px;
+}
+
+.station-label-line {
+  display: block;
+
+  width: 35px;
+  height: 2px;
+
+  background: #35bbd4;
+  box-shadow: 0 0 10px #35bbd4;
+}
+
+.home-title {
+  display: flex;
+  flex-direction: column;
+
+  margin: 0;
+  padding: 0;
+
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: clamp(55px, 7.2vw, 125px);
+
+  font-weight: 900;
+  line-height: 0.93;
+  letter-spacing: 3px;
+}
+
+.title-system {
+  display: block;
+
+  color: #e9f8ff;
+
+  text-shadow:
+    0 0 25px rgba(180, 225, 255, 0.15);
+}
+
+.title-breach {
+  display: block;
+
+  color: #35bbd4;
+
+  text-shadow:
+    0 0 20px rgba(53, 187, 212, 0.4),
+    0 0 55px rgba(53, 187, 212, 0.15);
+}
+
+.home-tagline {
+  margin: 22px 0 0;
+
+  color: #9eafc4;
+
+  font-size: clamp(10px, 1.05vw, 15px);
+  font-weight: 500;
+  letter-spacing: 2px;
+}
+
+/* ========================================
+   NAVIGATION BUTTONS
+   ======================================== */
+
+.home-navigation {
+  display: flex;
+  flex-direction: column;
+
+  gap: 11px;
+
+  width: 100%;
+  max-width: 440px;
+}
+
+.home-menu-button {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  gap: 18px;
+
+  width: 100%;
+  min-height: 60px;
+
+  padding: 14px 22px;
+
+  background: linear-gradient(
+    90deg,
+    rgba(23, 45, 66, 0.95),
+    rgba(12, 26, 43, 0.95)
+  );
+
+  border: 1px solid #3b5972;
+  border-radius: 8px;
+
+  color: #e2f4ff;
+
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 2px;
+
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.home-menu-button.primary {
+  background: linear-gradient(
+    90deg,
+    #1b6075,
+    #153748
+  );
+
+  border: 1px solid #35bbd4;
+
+  box-shadow:
+    0 0 18px rgba(53, 187, 212, 0.13);
+}
+
+.home-menu-button::before {
+  content: "";
+
+  position: absolute;
+
+  top: 0;
+  bottom: 0;
+  left: 0;
+
+  width: 3px;
+
+  background: #35bbd4;
+  opacity: 0;
+
+  transition: opacity 0.2s ease;
+}
+
+.home-menu-button.primary::before,
+.home-menu-button:hover::before {
+  opacity: 1;
+}
+
+.home-menu-button:hover {
+  transform: translateX(7px);
+
+  border-color: #35bbd4;
+
+  background: linear-gradient(
+    90deg,
+    #20596f,
+    #142c40
+  );
+
+  box-shadow:
+    0 0 24px rgba(53, 187, 212, 0.22);
+}
+
+.home-menu-button:active {
+  transform: translateX(7px) scale(0.98);
+}
+
+.home-menu-button:focus-visible {
+  outline: 2px solid #a5efff;
+  outline-offset: 4px;
+}
+
+.menu-button-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 25px;
+  height: 25px;
+
+  color: #7dd9ed;
+
+  flex-shrink: 0;
+}
+
+.menu-button-label {
+  flex: 1;
+}
+
+.menu-button-arrow {
+  color: #7dd9ed;
+
+  font-size: 27px;
+  font-weight: 300;
+
+  line-height: 1;
+
+  transition: transform 0.2s ease;
+}
+
+.home-menu-button:hover .menu-button-arrow {
+  transform: translateX(4px);
+}
+
+/* ========================================
+   FLOATING ASTRONAUT
+   ======================================== */
+
+.home-character-area {
+  position: absolute;
+
+  top: 50%;
+  right: 7vw;
+
+  width: 42vw;
+  height: 75vh;
+
+  transform: translateY(-50%);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  pointer-events: none;
+
+  z-index: 2;
+}
+
+.character-glow {
+  position: absolute;
+
+  width: 90%;
+  height: 75%;
+
+  border-radius: 50%;
+
+  background: radial-gradient(
+    ellipse,
+    rgba(53, 187, 212, 0.18),
+    transparent 65%
+  );
+
+  filter: blur(20px);
+}
+
+.character-orbit {
+  position: absolute;
+
+  width: 100%;
+  height: 46%;
+
+  border: 1px solid rgba(133, 225, 255, 0.2);
+  border-radius: 50%;
+}
+
+.orbit-one {
+  transform: rotate(-28deg);
+}
+
+.orbit-two {
+  width: 115%;
+  height: 56%;
+
+  transform: rotate(30deg);
+
+  border-style: dashed;
+  opacity: 0.5;
+}
+
+.home-astronaut {
+  position: relative;
+
+  width: min(28vw, 400px);
+  height: auto;
+
+  max-height: 55vh;
+
+  object-fit: contain;
+
+  z-index: 3;
+
+  user-select: none;
+  image-rendering: auto;
+
+  filter:
+    drop-shadow(0 0 25px rgba(53, 187, 212, 0.3))
+    drop-shadow(15px 25px 20px rgba(0, 0, 0, 0.3));
+
+  animation: astronautFloat 5s ease-in-out infinite;
+}
+
+@keyframes astronautFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(10deg);
+  }
+
+  50% {
+    transform: translateY(-24px) rotate(4deg);
+  }
+}
+
+/* ========================================
+   CHARACTER LABEL
+   ======================================== */
+
+.home-character-label {
+  position: absolute;
+
+  bottom: 5%;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 12px 20px;
+
+  background: rgba(9, 23, 38, 0.75);
+
+  border: 1px solid rgba(125, 217, 237, 0.3);
+  border-radius: 5px;
+
+  color: #bde9f4;
+
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3px;
+
+  backdrop-filter: blur(8px);
+}
+
+/* ========================================
+   FOOTER
+   ======================================== */
+
+.home-footer {
+  position: absolute;
+
+  bottom: 25px;
+  left: 40px;
+  right: 40px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  color: #748ba2;
+
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1.4px;
+}
+
+.footer-separator {
+  margin: 0 8px;
+
+  color: #35bbd4;
+}
+
+/* ========================================
+   NOTIFICATIONS
+   ======================================== */
+
+.home-notification {
+  position: absolute;
+
+  bottom: 8%;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  padding: 16px 28px;
+
+  background: rgba(16, 35, 51, 0.97);
+
+  border: 1px solid #35bbd4;
+  border-radius: 9px;
+
+  color: #e9f8ff;
+
+  font-size: 14px;
+
+  box-shadow:
+    0 0 30px rgba(53, 187, 212, 0.2);
+
+  z-index: 20;
+}
+
+.home-notification[hidden] {
+  display: none;
+}
+
+/* ========================================
+   SMALLER LAPTOP SCREENS
+   ======================================== */
+
+@media (max-height: 800px) {
+
+  .home-brand {
+    margin-bottom: 23px;
+  }
+
+  .home-title {
+    font-size: clamp(50px, 6.2vw, 95px);
+  }
+
+  .home-menu-button {
+    min-height: 48px;
+    padding: 10px 18px;
+    font-size: 13px;
+  }
+
+  .home-navigation {
+    gap: 8px;
+  }
+
+  .home-tagline {
+    margin-top: 15px;
+  }
+
+  .home-station-label {
+    margin-bottom: 10px;
+  }
+}
+
+@media (max-height: 580px) and (min-width: 701px) {
+
+  .home-content {
+    max-height: calc(100dvh - 80px);
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  .home-title {
+    font-size: 45px;
+  }
+
+  .home-brand {
+    margin-bottom: 15px;
+  }
+
+  .home-footer {
+    bottom: 10px;
+  }
+}
+
+/* ========================================
+   MOBILE / NARROW SCREENS
+   ======================================== */
+
+@media (max-width: 700px) {
+
+  .home-screen {
+    overflow-y: auto;
+  }
+
+  .home-content {
+    position: relative;
+
+    top: auto;
+    left: auto;
+
+    transform: none;
+
+    width: 86%;
+    max-width: 440px;
+
+    margin: 140px auto 85px;
+
+    animation: none;
+  }
+
+  .home-title {
+    font-size: clamp(45px, 12vw, 80px);
+  }
+
+  .home-station-label {
+    letter-spacing: 3px;
+  }
+
+  .home-tagline {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+
+  .home-character-area {
+    position: absolute;
+
+    top: 45px;
+    right: 15px;
+
+    transform: none;
+
+    width: 100px;
+    height: 130px;
+  }
+
+  .home-astronaut {
+    width: 85px;
+  }
+
+  .home-character-label,
+  .character-orbit {
+    display: none;
+  }
+
+  .home-planet {
+    right: -370px;
+    top: 30%;
+
+    opacity: 0.55;
+  }
+
+  .home-top-status {
+    top: 20px;
+    right: 20px;
+
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+
+  .home-footer {
+    position: relative;
+
+    left: auto;
+    right: auto;
+    bottom: auto;
+
+    padding: 20px;
+
+    font-size: 9px;
+  }
+
+  .home-footer-right {
+    display: none;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION ACCESSIBILITY
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .home-screen *,
+  .home-screen *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+
+}
+
+/* ========================================
+   SYSTEM BREACH — SETTINGS MENU
+   ======================================== */
+
+#settings-overlay {
+  position: fixed;
+  inset: 0;
+
+  z-index: 99999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: rgba(3, 9, 18, 0.75);
+
+  backdrop-filter: blur(10px);
+
+  font-family: "Segoe UI", Arial, sans-serif;
+
+  color: #e9f8ff;
+
+  box-sizing: border-box;
+
+  pointer-events: auto;
+}
+
+#settings-overlay[hidden],
+#settings-overlay .settings-confirmation[hidden] {
+  display: none !important;
+}
+
+#settings-overlay:not([hidden]) {
+  display: flex !important;
+  visibility: visible;
+  opacity: 1;
+}
+
+#settings-overlay * {
+  box-sizing: border-box;
+}
+
+/* ========================================
+   SETTINGS PANEL
+   ======================================== */
+
+.settings-panel {
+  position: relative;
+  display: block;
+
+  width: min(650px, 94vw);
+  max-height: 90dvh;
+
+  overflow-y: auto;
+
+  background: linear-gradient(
+    145deg,
+    #142438,
+    #0c1727
+  );
+
+  border: 1px solid #42627d;
+  border-radius: 18px;
+
+  padding: 30px;
+
+  text-align: left;
+
+  box-shadow:
+    0 20px 80px #0009,
+    0 0 40px #35bbd414;
+
+  animation: settingsEntrance 0.25s ease-out;
+}
+
+@keyframes settingsEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ========================================
+   SETTINGS HEADER
+   ======================================== */
+
+.settings-header {
+  display: flex;
+  align-items: center;
+
+  gap: 18px;
+
+  padding-bottom: 24px;
+
+  border-bottom: 1px solid #30465a;
+}
+
+.settings-header-icon {
+  width: 58px;
+  height: 58px;
+
+  display: grid;
+  place-items: center;
+
+  flex-shrink: 0;
+
+  background: #173b4d;
+
+  border: 1px solid #35bbd466;
+  border-radius: 12px;
+
+  color: #35bbd4;
+
+  font-size: 35px;
+
+  box-shadow: 0 0 18px #35bbd421;
+}
+
+.settings-heading {
+  flex: 1;
+}
+
+.settings-subtitle {
+  color: #7bc9e6;
+
+  font-size: 10px;
+  font-weight: 600;
+
+  letter-spacing: 3px;
+
+  margin-bottom: 6px;
+}
+
+.settings-heading h2 {
+  margin: 0;
+
+  color: #e9f8ff;
+
+  font-size: clamp(20px, 2.5vw, 28px);
+  font-weight: 800;
+
+  line-height: 1.2;
+  letter-spacing: 1.5px;
+}
+
+.settings-close {
+  width: 38px;
+  height: 38px;
+
+  flex-shrink: 0;
+
+  display: grid;
+  place-items: center;
+
+  padding: 0;
+
+  background: #23374b;
+
+  border: 1px solid #42627d;
+  border-radius: 8px;
+
+  color: #b8cfdf;
+
+  font-size: 18px;
+
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.settings-close:hover {
+  background: #58303a;
+  border-color: #ef6262;
+  color: white;
+}
+
+/* ========================================
+   SETTINGS TABS
+   ======================================== */
+
+.settings-tabs {
+  display: flex;
+
+  gap: 8px;
+
+  margin: 23px 0 24px;
+  padding: 5px;
+
+  background: #091421;
+
+  border: 1px solid #293e53;
+  border-radius: 10px;
+}
+
+.settings-tab {
+  flex: 1;
+
+  padding: 12px 8px;
+
+  background: transparent;
+
+  border: 1px solid transparent;
+  border-radius: 6px;
+
+  color: #91a9bf;
+
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+
+  letter-spacing: 1.5px;
+
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.settings-tab:hover {
+  background: #172b3e;
+  color: #e9f8ff;
+}
+
+.settings-tab.active {
+  background: linear-gradient(
+    135deg,
+    #1a5368,
+    #18364b
+  );
+
+  border-color: #35bbd4;
+
+  color: #e9f8ff;
+
+  box-shadow: 0 0 12px #35bbd41f;
+}
+
+/* ========================================
+   SETTINGS CONTENT
+   ======================================== */
+
+.settings-content {
+  min-height: 285px;
+}
+
+.settings-section-label {
+  margin-bottom: 14px;
+
+  color: #7bc9e6;
+
+  font-size: 11px;
+  font-weight: 600;
+
+  letter-spacing: 2px;
+}
+
+.settings-option {
+  margin-bottom: 14px;
+
+  padding: 20px;
+
+  background: #192d41b3;
+
+  border: 1px solid #344e65;
+  border-radius: 10px;
+}
+
+.settings-option-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 15px;
+}
+
+.settings-option-title {
+  color: #e9f8ff;
+
+  font-size: 16px;
+  font-weight: 600;
+
+  margin-bottom: 6px;
+}
+
+.settings-option-description {
+  color: #91a9bf;
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.settings-value {
+  color: #35bbd4;
+
+  font-size: 21px;
+  font-weight: 700;
+
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========================================
+   AUDIO SLIDERS
+   ======================================== */
+
+.settings-slider {
+  appearance: none;
+  -webkit-appearance: none;
+
+  display: block;
+
+  width: 100%;
+  height: 7px;
+
+  margin: 23px 0 4px;
+
+  background: #344e65;
+
+  border: none;
+  border-radius: 10px;
+
+  cursor: pointer;
+
+  accent-color: #35bbd4;
+}
+
+.settings-slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+
+  width: 20px;
+  height: 20px;
+
+  background: #35bbd4;
+
+  border: 2px solid #b5f3ff;
+  border-radius: 50%;
+
+  box-shadow: 0 0 12px #35bbd499;
+
+  cursor: grab;
+}
+
+.settings-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+
+  background: #35bbd4;
+
+  border: 2px solid #b5f3ff;
+  border-radius: 50%;
+
+  box-shadow: 0 0 12px #35bbd488;
+
+  cursor: grab;
+}
+
+/* ========================================
+   GRAPHICS TOGGLE SWITCHES
+   ======================================== */
+
+.settings-switch {
+  position: relative;
+
+  display: inline-block;
+
+  width: 52px;
+  height: 29px;
+
+  flex-shrink: 0;
+
+  cursor: pointer;
+}
+
+.settings-switch input {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  margin: 0;
+
+  opacity: 0;
+
+  cursor: pointer;
+}
+
+.settings-switch-track {
+  position: absolute;
+  inset: 0;
+
+  background: #33485e;
+
+  border: 1px solid #587087;
+  border-radius: 30px;
+
+  pointer-events: none;
+
+  transition: 0.25s ease;
+}
+
+.settings-switch-track::before {
+  content: "";
+
+  position: absolute;
+
+  left: 4px;
+  top: 3px;
+
+  width: 21px;
+  height: 21px;
+
+  background: #a5b9c9;
+
+  border-radius: 50%;
+
+  transition: 0.25s ease;
+}
+
+.settings-switch input:checked
++ .settings-switch-track {
+  background: #176878;
+
+  border-color: #35bbd4;
+
+  box-shadow: 0 0 12px #35bbd440;
+}
+
+.settings-switch input:checked
++ .settings-switch-track::before {
+  transform: translateX(22px);
+
+  background: #b5f3ff;
+
+  box-shadow: 0 0 8px #35bbd4;
+}
+
+.settings-switch input:focus-visible
++ .settings-switch-track {
+  outline: 2px solid #a5efff;
+  outline-offset: 4px;
+}
+
+/* ========================================
+   KEYBOARD CONTROLS
+   ======================================== */
+
+.settings-controls-list {
+  background: #192d418c;
+
+  border: 1px solid #344e65;
+  border-radius: 10px;
+
+  padding: 4px 18px;
+}
+
+.settings-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  padding: 15px 0;
+
+  color: #dcebf7;
+
+  font-size: 14px;
+
+  border-bottom: 1px solid #30465a;
+}
+
+.settings-control-row:last-child {
+  border-bottom: none;
+}
+
+.settings-control-keys {
+  display: flex;
+  align-items: center;
+
+  gap: 5px;
+}
+
+.settings-control-keys kbd {
+  display: grid;
+  place-items: center;
+
+  min-width: 31px;
+  height: 31px;
+
+  padding: 0 8px;
+
+  background: linear-gradient(
+    #2b435a,
+    #1a2e41
+  );
+
+  border: 1px solid #60788c;
+  border-bottom: 3px solid #0b1725;
+  border-radius: 5px;
+
+  color: #d7f4ff;
+
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* ========================================
+   SETTINGS INFORMATION
+   ======================================== */
+
+.settings-information {
+  padding: 13px 15px;
+
+  margin-top: 15px;
+
+  background: #35bbd40d;
+
+  border-left: 2px solid #35bbd4;
+  border-radius: 4px;
+
+  color: #91a9bf;
+
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ========================================
+   SETTINGS FOOTER
+   ======================================== */
+
+.settings-footer {
+  margin-top: 24px;
+
+  padding-top: 22px;
+
+  border-top: 1px solid #30465a;
+}
+
+.settings-saved-message {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  color: #91a9bf;
+
+  font-size: 10px;
+
+  letter-spacing: 1px;
+
+  margin-bottom: 18px;
+}
+
+.settings-saved-dot {
+  width: 7px;
+  height: 7px;
+
+  background: #4ade80;
+
+  border-radius: 50%;
+
+  box-shadow: 0 0 8px #4ade80;
+}
+
+.settings-footer-buttons {
+  display: flex;
+
+  gap: 12px;
+}
+
+.settings-reset,
+.settings-done {
+  flex: 1;
+
+  padding: 14px 12px;
+
+  border-radius: 7px;
+
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: bold;
+
+  letter-spacing: 1.2px;
+
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.settings-reset {
+  background: #17293d;
+
+  border: 1px solid #49657e;
+
+  color: #b9ccdd;
+}
+
+.settings-reset:hover {
+  background: #253d53;
+
+  border-color: #91afc4;
+
+  color: white;
+}
+
+.settings-done {
+  background: linear-gradient(
+    135deg,
+    #1b6075,
+    #153748
+  );
+
+  border: 1px solid #35bbd4;
+
+  color: #e9f8ff;
+
+  box-shadow: 0 0 15px #35bbd41f;
+}
+
+.settings-done:hover {
+  background: #237b90;
+
+  box-shadow: 0 0 22px #35bbd44d;
+}
+
+/* ========================================
+   BACK TO MAIN MENU
+   ======================================== */
+
+.settings-back-to-menu {
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.settings-back-to-menu:hover {
+  box-shadow: 0 0 16px rgba(239, 98, 98, 0.15);
+}
+
+.settings-confirmation[hidden] {
+  display: none !important;
+}
+
+/* ========================================
+   KEYBOARD ACCESSIBILITY
+   ======================================== */
+
+.settings-overlay button:focus-visible,
+.settings-overlay input:focus-visible {
+  outline: 2px solid #a5efff;
+  outline-offset: 3px;
+}
+
+/* ========================================
+   CUSTOM SCROLLBAR
+   ======================================== */
+
+.settings-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.settings-panel::-webkit-scrollbar-track {
+  background: #0c1727;
+}
+
+.settings-panel::-webkit-scrollbar-thumb {
+  background: #42627d;
+  border-radius: 10px;
+}
+
+/* ========================================
+   DISABLE MENU ANIMATIONS
+   ======================================== */
+
+.disable-menu-animations .home-screen *,
+.disable-menu-animations .home-screen *::before,
+.disable-menu-animations .home-screen *::after,
+.disable-menu-animations .settings-panel {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ========================================
+   RESPONSIVE SETTINGS
+   ======================================== */
+
+@media (max-width: 600px) {
+
+  #settings-overlay {
+    padding: 12px;
+  }
+
+  .settings-panel {
+    width: 100%;
+    padding: 19px;
+    border-radius: 12px;
+  }
+
+  .settings-header {
+    gap: 10px;
+  }
+
+  .settings-header-icon {
+    width: 43px;
+    height: 43px;
+
+    font-size: 26px;
+  }
+
+  .settings-heading h2 {
+    font-size: 19px;
+  }
+
+  .settings-subtitle {
+    font-size: 8px;
+    letter-spacing: 2px;
+  }
+
+  .settings-tab {
+    font-size: 10px;
+    letter-spacing: 0.7px;
+  }
+
+  .settings-option {
+    padding: 15px;
+  }
+
+  .settings-option-title {
+    font-size: 14px;
+  }
+
+  .settings-option-description {
+    font-size: 11px;
+  }
+
+  .settings-control-row {
+    font-size: 11px;
+  }
+
+  .settings-control-keys kbd {
+    min-width: 24px;
+    height: 26px;
+
+    padding: 0 5px;
+
+    font-size: 10px;
+  }
+
+  .settings-footer-buttons button {
+    font-size: 10px;
+    letter-spacing: 0.5px;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION — SETTINGS
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .settings-overlay *,
+  .settings-overlay *::before,
+  .settings-overlay *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+}
