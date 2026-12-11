@@ -1,0 +1,226 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Breach - Character Preview</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 32px;
+            font-family: Arial, sans-serif;
+            background: #E2E8F0;
+            color: #34465E;
+        }
+
+        h1, p {
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            margin-bottom: 28px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 24px 0;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: 2px solid #34465E;
+            border-radius: 12px;
+            background: #F4F7FB;
+            color: #34465E;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #CBD5E1;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .card {
+            border: 2px solid #CBD5E1;
+            border-radius: 16px;
+            background: #F4F7FB;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stage {
+            height: 210px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #BBDCF8;
+        }
+
+        .master {
+            width: 144px;
+            height: 192px;
+            object-fit: contain;
+        }
+
+        .small-stage {
+            height: 100px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #BBDCF8;
+        }
+
+        .small {
+            width: 48px;
+            height: 64px;
+        }
+
+        .color-dot {
+            width: 18px;
+            height: 18px;
+            display: inline-block;
+            border-radius: 50%;
+            vertical-align: middle;
+            border: 1px solid #34465E;
+            margin-right: 8px;
+        }
+
+        .label {
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .error {
+            color: #DB6267;
+            font-weight: bold;
+        }
+
+        @media (max-width: 850px) {
+            .gallery {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>SYSTEM BREACH</h1>
+
+    <p class="subtitle">
+        Cloud Station 01 — Character Asset Verification
+    </p>
+
+    <div class="controls">
+        <button onclick="changeBackground('#BBDCF8')">
+            Station Blue
+        </button>
+
+        <button onclick="changeBackground('#34465E')">
+            Dark Background
+        </button>
+
+        <button onclick="changeBackground('#F4F7FB')">
+            Light Background
+        </button>
+
+        <button onclick="changeBackground('#C8EAD3')">
+            Database Green
+        </button>
+    </div>
+
+    <div id="gallery" class="gallery"></div>
+
+    <script>
+        const colors = [
+            { name: "red", hex: "#DB6267" },
+            { name: "blue", hex: "#4285D4" },
+            { name: "green", hex: "#39B981" },
+            { name: "yellow", hex: "#F2BB40" },
+            { name: "pink", hex: "#DF72A5" },
+            { name: "purple", hex: "#9270D4" },
+            { name: "orange", hex: "#F39A50" },
+            { name: "cyan", hex: "#35BBD4" }
+        ];
+
+        const basePath =
+            "/assets/characters/base/colors/";
+
+        const gallery =
+            document.getElementById("gallery");
+
+        for (const color of colors) {
+            const card = document.createElement("div");
+            card.className = "card";
+
+            card.innerHTML = `
+                <h2>
+                    <span class="color-dot"
+                          style="background:${color.hex}">
+                    </span>
+                    ${color.name.toUpperCase()}
+                </h2>
+
+                <div class="stage">
+                    <img class="master"
+                         alt="${color.name} master astronaut"
+                         src="${basePath}astronaut_${color.name}.png">
+                </div>
+
+                <p class="label">Master: 192 × 256</p>
+
+                <div class="small-stage">
+                    <img class="small"
+                         alt="${color.name} gameplay astronaut"
+                         src="${basePath}astronaut_${color.name}_48x64.png">
+                </div>
+
+                <p class="label">Gameplay: 48 × 64</p>
+            `;
+
+            gallery.appendChild(card);
+        }
+
+        document.querySelectorAll("img").forEach(img => {
+            img.addEventListener("error", () => {
+                img.parentElement.textContent =
+                    "Image failed to load";
+
+                img.parentElement.classList.add("error");
+            });
+        });
+
+        function changeBackground(color) {
+            document.querySelectorAll(
+                ".stage, .small-stage"
+            ).forEach(stage => {
+                stage.style.background = color;
+            });
+        }
+    </script>
+
+</body>
+</html>

@@ -1,14 +1,29 @@
-## Development Baseline — December 11, 2026
+# System Breach — Cloud Station 01 | Version 2
 
-### Completed Steps
+## Development Progress — December 11, 2026
 
-- [x] 1.10 — Create progress documentation
-- [x] 1.11 — Initialize frontend and backend
-- [x] 1.12 — Audit dependencies
-- [x] 1.13 — Fix dependency vulnerabilities
-- [x] 1.14 — Verify frontend/backend communication
+### Completed Phases
 
-### Technology Versions
+- [x] Phase 0 — Development environment setup
+- [x] Phase 1 — Repository and application foundation
+- [x] Phase 2 — Approved game design and architecture
+- [x] Step 3.1 — Figma project setup
+- [x] Step 3.2.1 — Design tokens
+- [x] Step 3.2.2 — Design foundations
+- [x] Step 3.2.3 — UI components
+- [x] Step 3.2.4 — Component label correction
+- [x] Step 3.3.1 — Character artwork approval
+- [x] Step 3.3.2 — Asset directory structure
+- [x] Step 3.3.3 — Base character PNG assets
+- [x] Step 3.3.4 — Browser asset loading
+- [x] Step 3.3.5 — Base dimensions and transparency
+- [x] Step 3.3.6 — Character color generation
+- [x] Step 3.3.7 — Recoloring corrections
+- [x] Step 3.3.8 — Final V3 visual approval
+- [x] Step 3.3.9 — Character technical validation
+- [ ] Step 3.3.9 — Final documentation checkpoint and integration
+
+## Technology Versions
 
 - Node.js: 24.15.0
 - npm: 11.12.1
@@ -20,51 +35,101 @@
 - PostgreSQL client: 8.23.1
 - dotenv: 18.0.10
 - ws override: 8.23.0
+- pngjs: installed frontend development dependency
 
-### Security Fixes
-
-- Removed Nodemon.
-- Enabled native Node.js watch mode.
-- Applied patched WebSocket dependency override.
-- Frontend audit: 0 reported vulnerabilities.
-- Backend audit: 0 reported vulnerabilities.
-
-### Test Results
+## Verified Application Baseline
 
 - Frontend startup: PASS
 - Backend startup: PASS
 - Health API: PASS
 - Socket.IO connection: PASS
-- Three simultaneous clients: PASS
-- Client disconnection: PASS (user confirmed)
-- Frontend starter production build: PASS (88 ms)
+- Three simultaneous diagnostic clients: PASS
+- Client disconnection: PASS
+- Backend baseline audit: 0 reported vulnerabilities
+- Frontend latest audit: 0 reported vulnerabilities
+- Latest frontend production build: PASS (384 ms)
 
-### Approved Visual Direction
+## Approved Character Assets
 
-- Bright, colorful cartoon space station.
-- Cute, rounded astronaut characters.
-- Glossy blue visors and bold outlines.
-- Eight selectable player colors.
-- Original cloud-themed character details.
-- Simple sprite-based walking animations.
-- Customizable accessories.
-- Original artwork inspired by approved concept.
-- No copied Among Us game assets.
+- Original rounded astronaut artwork
+- Glossy blue visor
+- Cloud badge
+- Dark outlines
+- Transparent PNG backgrounds
+- Master resolution: 192x256
+- Gameplay resolution: 48x64
 
-All additional visual decisions require discussion
-and approval before implementation.
+### Approved Color Palette
 
-### Current Limitations
+| Color | Hex |
+|---|---|
+| Red | #DB6267 |
+| Blue | #4285D4 |
+| Green | #39B981 |
+| Yellow | #F2BB40 |
+| Pink | #DF72A5 |
+| Purple | #9270D4 |
+| Orange | #F39A50 |
+| Cyan | #35BBD4 |
 
-- Diagnostics page is temporary.
-- Actual gameplay has not been implemented.
-- Phaser gameplay integration is untested.
-- Backend currently runs locally.
-- Database and AWS integration are pending.
-- Final map and interface designs are pending.
-- Teammate access acceptance is unverified.
+## V3 Character Validation
 
-### Next Milestone
+- Generated assets: 16/16
+- Unique master variants: 8/8
+- Unique gameplay variants: 8/8
+- Protected visor pixels: 4634
+- Protected badge pixels: 1116
+- Recolored pixels per character: 13486
+- Mask validation: PASS
+- Image dimensions: PASS
+- Transparency: PASS
+- Master alpha preservation: PASS
+- Gameplay alpha downsampling: PASS
+- Visual approval: PASS
 
-Publish the development baseline and prepare
-team feature branches and collaboration contracts.
+## Repository Checkpoint
+
+- Repository: jasmineashh/System-Breach
+- Development branch: feature/cloud-backend
+- Verified asset commit: 42a5cfa
+- Commit message: design
+- Previous shared baseline: 491de94
+- Asset commit verified on GitHub
+- Working tree clean after asset regeneration and build
+- Integration into main pending
+
+## Approved Architecture
+
+- Amazon EC2
+- Amazon RDS PostgreSQL
+- Amazon S3
+- AWS Lambda
+- Amazon CloudWatch
+
+All regional AWS resources must use us-east-1 and comply with the original university assignment and sandbox restrictions.
+
+No AWS resources have been provisioned.
+
+## Remaining Limitations
+
+- Temporary character preview is a development reference only.
+- Actual Phaser gameplay integration is untested.
+- Directional character sprites are pending.
+- Walking animations are pending.
+- Accessories are pending.
+- Station map and collision geometry are pending.
+- Actual multiplayer gameplay is pending.
+- Authentication and database integration are pending.
+- AWS deployment is pending.
+- Teammate access acceptance remains unverified.
+- Design system document formatting requires separate cleanup.
+
+## Next Milestone
+
+Complete the character asset checkpoint and safely integrate the verified work.
+
+After verification, proceed with directional character artwork, walking animations and accessories.
+
+Preserve all approved Version 2 design and architecture decisions.
+
+Do not restart completed phases or introduce unapproved scope changes.
