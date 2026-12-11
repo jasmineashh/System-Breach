@@ -1,0 +1,51 @@
+# System Breach - Git Ignore Configuration
+
+# Node.js dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# AWS credentials
+.aws/
+credentials
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Build outputs
+dist/
+build/
+.vite/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Testing outputs
+coverage/
+.nyc_output/
+
+# Database backups
+*.sql.gz
+*.dump
+*.backup
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+tmp/
+temp/
+*.tmp
