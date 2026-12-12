@@ -1,3 +1,4 @@
+import { STATION_V71 } from "./config/stationV71.js";
 
 import Phaser from "phaser";
 
@@ -16,20 +17,20 @@ import {
 const GAME_WIDTH = 1600;
 const GAME_HEIGHT = 900;
 
-const WORLD_WIDTH = 3072;
-const WORLD_HEIGHT = 1728;
+const WORLD_WIDTH = STATION_V71.world.width;
+const WORLD_HEIGHT = STATION_V71.world.height;
 
-const MAP_SCALE = 2;
+const MAP_SCALE = 1;
 
-const PLAYER_SPEED = 260;
+const PLAYER_SPEED = STATION_V71.player.speed;
 
-const CAMERA_ZOOM = 1.4;
+const CAMERA_ZOOM = Math.max(1.8, GAME_WIDTH / 850, GAME_HEIGHT / 460);
 
-const PLAYER_WIDTH = 60;
-const PLAYER_HEIGHT = 80;
+const PLAYER_WIDTH = STATION_V71.player.width;
+const PLAYER_HEIGHT = STATION_V71.player.height;
 
-const HITBOX_RADIUS = 10;
-const FEET_OFFSET = 25;
+const HITBOX_RADIUS = STATION_V71.player.feetHitbox.radius;
+const FEET_OFFSET = STATION_V71.player.feetHitbox.offsetY;
 
 const WALK_FRAME_RATE = 10;
 
@@ -39,226 +40,26 @@ const DEBUG_COLLISIONS = false;
 // WALKABLE AREAS
 // ========================================
 
-const WALKABLE_AREAS = [
-
-  // EC2 ROOM
-
-  [
-    [180, 157],
-    [245, 100],
-    [648, 100],
-    [669, 130],
-    [669, 279],
-    [614, 349],
-    [200, 349],
-    [180, 325]
-  ],
-
-  // NETWORK ROOM
-
-  [
-    [867, 130],
-    [891, 100],
-    [1283, 100],
-    [1350, 157],
-    [1350, 325],
-    [1330, 349],
-    [922, 349],
-    [867, 279]
-  ],
-
-  // SECURITY ROOM
-
-  [
-    [166, 535],
-    [206, 497],
-    [614, 497],
-    [669, 563],
-    [669, 723],
-    [644, 754],
-    [220, 754],
-    [166, 700]
-  ],
-
-  // POWER ROOM
-
-  [
-    [867, 563],
-    [922, 497],
-    [1330, 497],
-    [1368, 535],
-    [1368, 700],
-    [1302, 754],
-    [891, 754],
-    [867, 723]
-  ],
-
-  // LEFT HORIZONTAL CORRIDOR
-
-  [
-    [171, 382],
-    [642, 382],
-    [642, 449],
-    [171, 449]
-  ],
-
-  // RIGHT HORIZONTAL CORRIDOR
-
-  [
-    [892, 382],
-    [1365, 382],
-    [1365, 449],
-    [892, 449]
-  ],
-
-  // TOP VERTICAL CORRIDOR
-
-  [
-    [721, 98],
-    [815, 98],
-    [815, 316],
-    [721, 316]
-  ],
-
-  // BOTTOM VERTICAL CORRIDOR
-
-  [
-    [721, 496],
-    [815, 496],
-    [815, 731],
-    [721, 731]
-  ],
-
-  // CENTRAL MEETING HUB
-
-  [
-    [723, 307],
-    [813, 307],
-    [859, 332],
-    [884, 369],
-    [898, 389],
-    [898, 439],
-    [877, 470],
-    [842, 499],
-    [809, 515],
-    [727, 515],
-    [694, 499],
-    [659, 470],
-    [638, 439],
-    [638, 389],
-    [652, 369],
-    [677, 332]
-  ],
-
-  // ROOM DOORWAYS
-
-  [
-    [280, 339],
-    [379, 339],
-    [379, 392],
-    [280, 392]
-  ],
-
-  [
-    [1155, 339],
-    [1255, 339],
-    [1255, 392],
-    [1155, 392]
-  ],
-
-  [
-    [280, 439],
-    [379, 439],
-    [379, 510],
-    [280, 510]
-  ],
-
-  [
-    [1155, 439],
-    [1255, 439],
-    [1255, 510],
-    [1155, 510]
-  ],
-
-  [
-    [655, 186],
-    [735, 186],
-    [735, 248],
-    [655, 248]
-  ],
-
-  [
-    [801, 186],
-    [881, 186],
-    [881, 248],
-    [801, 248]
-  ],
-
-  [
-    [655, 591],
-    [735, 591],
-    [735, 665],
-    [655, 665]
-  ],
-
-  [
-    [801, 591],
-    [881, 591],
-    [881, 665],
-    [801, 665]
-  ]
-
-];
+const WALKABLE_AREAS = STATION_V71.walkable;
 
 // ========================================
 // RECTANGULAR OBSTACLES
 // ========================================
 
-const OBSTACLES = [
-
-  { x: 303, y: 58, w: 295, h: 94 },
-
-  { x: 968, y: 58, w: 291, h: 94 },
-
-  { x: 241, y: 475, w: 319, h: 92 },
-
-  { x: 954, y: 474, w: 376, h: 97 },
-
-  { x: 175, y: 189, w: 28, h: 82 },
-
-  { x: 1334, y: 189, w: 30, h: 82 },
-
-  { x: 157, y: 574, w: 28, h: 98 },
-
-  { x: 1349, y: 574, w: 30, h: 98 }
-
-];
+const OBSTACLES = STATION_V71.furniture.filter(o => o.enabled && o.shape !== "ellipse");
 
 // ========================================
 // ROUND OBSTACLES
 // ========================================
 
-const ROUND_OBSTACLES = [
-
-  { x: 768, y: 410, rx: 49, ry: 46 },
-
-  { x: 768, y: 352, rx: 14, ry: 12 },
-
-  { x: 768, y: 460, rx: 14, ry: 14 },
-
-  { x: 714, y: 403, rx: 14, ry: 20 },
-
-  { x: 822, y: 403, rx: 14, ry: 20 },
-
-  { x: 730, y: 444, rx: 15, ry: 16 },
-
-  { x: 806, y: 444, rx: 15, ry: 16 },
-
-  { x: 733, y: 376, rx: 12, ry: 12 },
-
-  { x: 803, y: 376, rx: 12, ry: 12 }
-
-];
+const ROUND_OBSTACLES = STATION_V71.furniture
+    .filter(o => o.enabled && o.shape === "ellipse")
+    .map(o => ({
+        x: o.x + o.w / 2,
+        y: o.y + o.h / 2,
+        rx: o.w / 2,
+        ry: o.h / 2
+    }));
 
 // ========================================
 // START GAME
@@ -321,7 +122,7 @@ function preload() {
 
     "station",
 
-    "/assets/maps/station.png"
+    STATION_V71.gameplayAssetPath
 
   );
 
@@ -524,40 +325,41 @@ function isWalkable(worldX, worldY) {
 // ========================================
 
 function canMoveTo(playerX, playerY) {
+    const x = playerX;
+    const y = playerY + FEET_OFFSET;
+    const r = HITBOX_RADIUS;
 
-  const feetX = playerX;
+    const samples = [
+        [x, y],
+        ...Array.from({length: 12}, (_, i) => [
+            x + r * Math.cos(i * Math.PI / 6),
+            y + r * Math.sin(i * Math.PI / 6)
+        ])
+    ];
 
-  const feetY = playerY + FEET_OFFSET;
+    if (!samples.every(([a, b]) =>
+        WALKABLE_AREAS.some(poly =>
+            pointInPolygon(a, b, poly)
+        )
+    )) return false;
 
-  if (!isWalkable(feetX, feetY)) {
+    return !STATION_V71.furniture.some(o => {
+        if (!o.enabled) return false;
 
-    return false;
+        if (o.shape === "ellipse") {
+            return (
+                ((x - o.x - o.w / 2) / (o.w / 2 + r)) ** 2 +
+                ((y - o.y - o.h / 2) / (o.h / 2 + r)) ** 2
+            ) < 1;
+        }
 
-  }
+        const a = Math.max(o.x, Math.min(x, o.x + o.w));
+        const b = Math.max(o.y, Math.min(y, o.y + o.h));
 
-  for (let i = 0; i < 8; i++) {
-
-    const angle = i * Math.PI / 4;
-
-    const checkX =
-
-      feetX + Math.cos(angle) * HITBOX_RADIUS;
-
-    const checkY =
-
-      feetY + Math.sin(angle) * HITBOX_RADIUS;
-
-    if (!isWalkable(checkX, checkY)) {
-
-      return false;
-
-    }
-
-  }
-
-  return true;
-
+        return (x - a) ** 2 + (y - b) ** 2 < r * r;
+    });
 }
+
 
 // ========================================
 // COLLISION DEBUG GRAPHICS
@@ -695,13 +497,44 @@ function create() {
 
   // Create selected walking animation
 
-  createAnimations(this);
+  for (const v of STATION_V71.vents.filter(v => v.enabled)) {
+    const g = this.add.graphics().setDepth(1);
+
+    g.fillStyle(0x152938);
+    g.fillRoundedRect(
+        v.x - v.width / 2,
+        v.y - v.height / 2,
+        v.width,
+        v.height,
+        4
+    );
+
+    g.lineStyle(2, 0x92b5c8);
+    g.strokeRoundedRect(
+        v.x - v.width / 2,
+        v.y - v.height / 2,
+        v.width,
+        v.height,
+        4
+    );
+
+    g.lineStyle(2, 0x7795a6);
+
+    for (let i = -5; i <= 5; i += 5) {
+        g.lineBetween(
+            v.x - 12, v.y + i,
+            v.x + 12, v.y + i
+        );
+    }
+}
+
+createAnimations(this);
 
   // Player spawn position
 
-  this.playerX = 768 * MAP_SCALE;
+  this.playerX = STATION_V71.player.spawn.x;
 
-  this.playerY = 620 * MAP_SCALE;
+  this.playerY = STATION_V71.player.spawn.y;
 
   this.wasMoving = false;
 
@@ -1040,7 +873,7 @@ function update(time, delta) {
 
     1,
 
-    Math.ceil(distance / 4)
+    Math.ceil(distance / 3)
 
   );
 
@@ -1162,3 +995,4 @@ function update(time, delta) {
   this.wasMoving = isMoving;
 
 }
+

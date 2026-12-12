@@ -1,3 +1,4 @@
+import { STATION_V71 } from "./config/stationV71.js";
 
 export function createHUD(scene) {
 
@@ -28,33 +29,7 @@ export function createHUD(scene) {
   // MAP ROOM LABELS
   // ========================================
 
-  const mapRooms = [
-    {
-      name: "EC2 SERVER ROOM",
-      x: 27.5,
-      y: 28.5
-    },
-    {
-      name: "NETWORK CENTER",
-      x: 72.5,
-      y: 28.5
-    },
-    {
-      name: "SECURITY ROOM",
-      x: 27.5,
-      y: 76
-    },
-    {
-      name: "POWER STATION",
-      x: 72.5,
-      y: 76
-    },
-    {
-      name: "MEETING HUB",
-      x: 50,
-      y: 57
-    }
-  ];
+  const mapRooms = [];
 
   // ========================================
   // HUD CONTAINER
@@ -266,7 +241,7 @@ export function createHUD(scene) {
         width: min(
           1200px,
           90vw,
-          calc((100dvh - 140px) * 16 / 9)
+          calc((100dvh - 140px) * 1945 / 809)
         );
         background: #142333;
         border: 2px solid #52677e;
@@ -610,50 +585,50 @@ export function createHUD(scene) {
   // ========================================
 
   function detectRoom() {
+    const x = scene.playerX;
+    const y = scene.playerY +
+        STATION_V71.player.feetHitbox.offsetY;
 
-    const x = scene.playerX / 2;
-    const y = (scene.playerY + 25) / 2;
+    const rooms = [
+        "EC2 Server Room",
+        "Database Room",
+        "Network Center",
+        "Security Room",
+        "Storage Room",
+        "Power Station",
+        "Meeting Hub"
+    ];
 
-    if (
-      x > 180 && x < 669 &&
-      y > 100 && y < 349
-    ) {
-      return "EC2 Server Room";
+    function inside(px, py, polygon) {
+        let result = false;
+
+        for (
+            let i = 0, j = polygon.length - 1;
+            i < polygon.length;
+            j = i++
+        ) {
+            const [a, b] = polygon[i];
+            const [c, d] = polygon[j];
+
+            if (
+                (b > py) !== (d > py) &&
+                px < (c - a) * (py - b) / (d - b) + a
+            ) {
+                result = !result;
+            }
+        }
+
+        return result;
     }
 
-    if (
-      x > 867 && x < 1350 &&
-      y > 100 && y < 349
-    ) {
-      return "Network Center";
-    }
-
-    if (
-      x > 166 && x < 669 &&
-      y > 497 && y < 754
-    ) {
-      return "Security Room";
-    }
-
-    if (
-      x > 867 && x < 1368 &&
-      y > 497 && y < 754
-    ) {
-      return "Power Station";
-    }
-
-    const hubDistance = Math.hypot(
-      (x - 768) / 130,
-      (y - 410) / 110
-    );
-
-    if (hubDistance <= 1) {
-
-      return "Meeting Hub";
+    for (let i = 0; i < rooms.length; i++) {
+        if (inside(x, y, STATION_V71.walkable[i])) {
+            return rooms[i];
+        }
     }
 
     return "Corridor";
-  }
+}
 
   // ========================================
   // INTERACTION BUTTON
@@ -719,7 +694,7 @@ export function createHUD(scene) {
         <div class="station-map-header">
 
           <strong class="station-map-title">
-            CLOUD STATION 01 — MAP
+            CLOUD STATION 01 - MAP
           </strong>
 
           <button
@@ -737,7 +712,7 @@ export function createHUD(scene) {
           <!-- ORIGINAL STATION IMAGE -->
 
           <img
-            src="/assets/maps/station.png"
+            src="${STATION_V71.mapAssetPath}"
             class="station-map-image"
             alt="Cloud Station 01 floor plan"
             draggable="false"
@@ -819,10 +794,10 @@ export function createHUD(scene) {
     );
 
     marker.style.left =
-      `${scene.playerX / 3072 * 100}%`;
+      `${scene.playerX / STATION_V71.world.width * 100}%`;
 
     marker.style.top =
-      `${scene.playerY / 1728 * 100}%`;
+      `${scene.playerY / STATION_V71.world.height * 100}%`;
   }
 
   hud.querySelector(
@@ -873,3 +848,4 @@ export function createHUD(scene) {
     isMapOpen: () => Boolean(mapOverlay)
   };
 }
+
