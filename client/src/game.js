@@ -1,3 +1,4 @@
+import { hatPath } from "./ui/customize.js";
 import { STATION_V71 } from "./config/stationV71.js";
 
 import Phaser from "phaser";
@@ -107,7 +108,15 @@ function preload() {
 
   // Load the saved player customization.
 
-  this.character = loadCharacter();
+  
+    this.character = loadCharacter();
+
+    const selectedHatPath = hatPath(this.character.hat);
+
+    if (selectedHatPath) {
+        this.load.image("player-hat", selectedHatPath);
+    }
+    
 
   const selectedColor = this.character.color;
 
@@ -578,7 +587,26 @@ createAnimations(this);
 
   );
 
-  this.player.setDepth(20);
+  
+    this.player.setDepth(20);
+
+    this.playerHat = null;
+
+    if (
+        this.character.hat !== "none" &&
+        this.textures.exists("player-hat")
+    ) {
+        this.playerHat = this.add.image(
+            this.playerX,
+            this.playerY - 26,
+            "player-hat"
+        );
+
+        this.playerHat
+            .setDisplaySize(40, 25)
+            .setDepth(22);
+    }
+    
 
   // Saved customized username
 
@@ -992,7 +1020,29 @@ function update(time, delta) {
 
   }
 
-  this.wasMoving = isMoving;
+  
+    if (this.playerHat) {
+        this.playerHat.setPosition(
+            this.player.x,
+            this.player.y - 26
+        );
+
+        this.playerHat.setFlipX(
+            this.player.flipX
+        );
+
+        this.playerHat.setVisible(
+            this.player.visible
+        );
+
+        this.playerName.setPosition(
+            this.player.x,
+            this.player.y - 54
+        );
+    }
+
+    this.wasMoving = isMoving;
+    
 
 }
 

@@ -2,28 +2,40 @@ import { STATION_V71 } from "./config/stationV71.js";
 
 export function createHUD(scene) {
 
-  const tasks = [
+  
+const tasks = [
     {
-      id: "ec2",
-      name: "EC2: Configure instance",
-      completed: false
+        id: "ec2",
+        name: "EC2: Recover server instance",
+        completed: false
     },
     {
-      id: "network",
-      name: "Network: Configure VPC",
-      completed: false
+        id: "network",
+        name: "Network: Repair cables",
+        completed: false
     },
     {
-      id: "security",
-      name: "Security: Assign permissions",
-      completed: false
+        id: "database",
+        name: "Database: Restore RDS access",
+        completed: false
     },
     {
-      id: "power",
-      name: "Power: Resolve resource overload",
-      completed: false
+        id: "security",
+        name: "Security: Assign permissions",
+        completed: false
+    },
+    {
+        id: "storage",
+        name: "Storage: Organize S3 files",
+        completed: false
+    },
+    {
+        id: "power",
+        name: "Power: Restore systems",
+        completed: false
     }
-  ];
+];
+
 
   // ========================================
   // MAP ROOM LABELS
@@ -440,7 +452,41 @@ export function createHUD(scene) {
           CLOUD MISSIONS
         </div>
 
+        
+    <button
+        id="hud-mission-toggle"
+        type="button"
+        aria-expanded="true"
+        aria-controls="hud-mission-content"
+        style="
+            pointer-events:auto;
+            width:100%;
+            padding:7px;
+            margin-bottom:8px;
+            background:#203548;
+            color:#9be4ed;
+            border:1px solid #52677e;
+            border-radius:6px;
+            cursor:pointer;
+        "
+    >
+        Hide missions
+    </button>
+
+    <div id="hud-mission-content">
         <div id="hud-task-list"></div>
+
+        <div style="
+            margin-top:10px;
+            padding-top:10px;
+            border-top:1px solid #344e65;
+            font-size:12px;
+            color:#91a9bf;
+        ">
+            Meeting Hub: Emergency meeting
+        </div>
+    </div>
+    
 
       </div>
 
@@ -817,9 +863,56 @@ export function createHUD(scene) {
     updateMapMarker();
   }
 
-  renderTasks();
 
-  update();
+    const missionToggle = hud.querySelector(
+        "#hud-mission-toggle"
+    );
+
+    const missionContent = hud.querySelector(
+        "#hud-mission-content"
+    );
+
+    let missionsVisible = true;
+
+    try {
+        missionsVisible =
+            localStorage.getItem(
+                "system-breach-missions-visible"
+            ) !== "false";
+    } catch {}
+
+    function updateMissionVisibility() {
+        missionContent.hidden = !missionsVisible;
+
+        missionToggle.textContent = missionsVisible
+            ? "Hide missions"
+            : "Show missions";
+
+        missionToggle.setAttribute(
+            "aria-expanded",
+            String(missionsVisible)
+        );
+
+        try {
+            localStorage.setItem(
+                "system-breach-missions-visible",
+                String(missionsVisible)
+            );
+        } catch {}
+    }
+
+    missionToggle.onclick = () => {
+        missionsVisible = !missionsVisible;
+        updateMissionVisibility();
+        missionToggle.blur();
+    };
+
+    updateMissionVisibility();
+
+    renderTasks();
+
+    update();
+    
 
   scene.events.on("update", update);
 

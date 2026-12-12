@@ -1627,3 +1627,50 @@
   }
 
 }
+
+
+/* HOMEPAGE CHARACTER ACCESSORIES */
+
+.home-astronaut-stack {
+    position: relative;
+    width: min(28vw, 400px, 41.25vh);
+    z-index: 3;
+    animation: astronautFloat 5s ease-in-out infinite;
+}
+
+.home-astronaut-stack .home-astronaut {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    animation: none;
+    transform: none;
+}
+
+#home-character-hat {
+    position: absolute;
+    width: 82%;
+    height: auto;
+    left: 50%;
+    top: -9%;
+    transform: translateX(-50%);
+    z-index: 4;
+    pointer-events: none;
+    user-select: none;
+}
+
+#home-character-hat[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+    .home-astronaut-stack {
+        width: 85px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-astronaut-stack {
+        animation: none;
+    }
+}

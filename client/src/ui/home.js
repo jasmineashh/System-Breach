@@ -3,7 +3,8 @@ import "./menu.css";
 
 import {
   loadCharacter,
-  getCharacterImage
+  getCharacterImage,
+  hatPath
 } from "./customize.js";
 
 // ========================================
@@ -157,6 +158,7 @@ export function createHome({
 
       <div class="character-glow"></div>
 
+      <div class="home-astronaut-stack">
       <img
         id="home-character-image"
         class="home-astronaut"
@@ -164,6 +166,14 @@ export function createHome({
         alt="Cloud Station astronaut"
         draggable="false"
       />
+
+      <img
+        id="home-character-hat"
+        alt=""
+        draggable="false"
+        hidden
+      />
+      </div>
 
       <div
         class="home-character-label"
@@ -274,6 +284,22 @@ export function createHome({
 
     characterImage.alt =
       `${selectedCharacter.color} astronaut`;
+
+    const hatImage = home.querySelector(
+        "#home-character-hat"
+    );
+
+    const selectedHat = hatPath(
+        selectedCharacter.hat
+    );
+
+    hatImage.hidden = !selectedHat;
+
+    if (selectedHat) {
+        hatImage.src = selectedHat;
+    } else {
+        hatImage.removeAttribute("src");
+    }
 
     characterName.textContent =
       selectedCharacter.name;

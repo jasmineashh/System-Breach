@@ -21,9 +21,22 @@ export const CHARACTER_COLORS = [
   { id: "orange", name: "Orange", hex: "#f2963d" }
 ];
 
+
+export const HATS = [
+    "none", "captain", "cowboy", "crown",
+    "party", "antenna", "flower", "beanie", "horns"
+];
+
+export function hatPath(id) {
+    return HATS.includes(id) && id !== "none"
+        ? "/assets/characters/accessories/hats/" + id + ".png"
+        : null;
+}
+
 const DEFAULT_CHARACTER = {
   name: "Player",
-  color: "cyan"
+  color: "cyan",
+  hat: "none"
 };
 
 // ========================================
@@ -46,7 +59,8 @@ function validateCharacter(character) {
 
     color: validColor
       ? character.color
-      : DEFAULT_CHARACTER.color
+      : DEFAULT_CHARACTER.color,
+    hat: HATS.includes(character?.hat) ? character.hat : "none"
   };
 }
 
@@ -117,6 +131,7 @@ export function createCustomization({
   let character = loadCharacter();
 
   let selectedColor = character.color;
+  let selectedHat = character.hat;
 
   let previousFocus = null;
 
@@ -218,7 +233,7 @@ export function createCustomization({
 
           <div class="preview-character-glow"></div>
 
-          <img
+          <div class="hat-preview-stack"><img
             id="customize-character-image"
             class="customize-character-image"
             src="${getCharacterImage(selectedColor)}"
@@ -226,6 +241,7 @@ export function createCustomization({
             draggable="false"
           />
 
+          <img id="hat-preview" alt="" hidden /></div>
           <div class="preview-platform"></div>
 
           <div class="preview-role">
@@ -302,7 +318,14 @@ export function createCustomization({
           </div>
 
 
-          <!-- INFORMATION -->
+          
+<div class="customize-section">
+    <span class="customize-section-label">
+        HEAD ACCESSORIES
+    </span>
+    <div id="hat-grid" class="hat-grid"></div>
+</div>
+<!-- INFORMATION -->
 
           <div class="customize-information">
 
@@ -460,7 +483,56 @@ export function createCustomization({
   // CREATE COLOR OPTIONS
   // ========================================
 
-  function renderColors() {
+  
+function renderHats() {
+    const grid = overlay.querySelector("#hat-grid");
+    const image = overlay.querySelector("#hat-preview");
+
+    grid.replaceChildren();
+
+    const path = hatPath(selectedHat);
+    image.hidden = !path;
+
+    if (path) image.src = path;
+    else image.removeAttribute("src");
+
+    for (const id of HATS) {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "hat-choice";
+
+        button.setAttribute(
+            "aria-label",
+            id === "none" ? "No hat" : id
+        );
+
+        button.setAttribute(
+            "aria-pressed",
+            String(id === selectedHat)
+        );
+
+        if (id === "none") {
+            button.textContent = "⊘";
+        } else {
+            const thumbnail = document.createElement("img");
+            thumbnail.src = hatPath(id);
+            thumbnail.alt = "";
+            thumbnail.draggable = false;
+            button.append(thumbnail);
+        }
+
+        button.onclick = () => {
+            selectedHat = id;
+            renderHats();
+            grid.querySelector('[aria-pressed="true"]')?.focus();
+        };
+
+        grid.append(button);
+    }
+}
+
+function renderColors() {
 
     colorGrid.innerHTML = "";
 
@@ -681,7 +753,8 @@ export function createCustomization({
 
         name,
 
-        color: selectedColor
+        color: selectedColor,
+        hat: selectedHat
 
       });
 
@@ -728,6 +801,8 @@ export function createCustomization({
     character = loadCharacter();
 
     selectedColor = character.color;
+    selectedHat = character.hat;
+    renderHats();
 
     nameInput.value = character.name;
 
