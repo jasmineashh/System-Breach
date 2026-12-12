@@ -1,0 +1,899 @@
+
+import "./style.css";
+import "./ui/customize.css";
+
+import { io } from "socket.io-client";
+
+import { startGame } from "./game.js";
+
+import { createHome } from "./ui/home.js";
+
+import { createSettings } from "./ui/settings.js";
+
+import {
+  createCustomization
+} from "./ui/customize.js";
+
+// ========================================
+// APPLICATION LAYOUT
+// ========================================
+
+document.querySelector("#app").innerHTML = `
+
+  <style>
+
+    html, body {
+      margin: 0;
+      padding: 0;
+
+      width: 100%;
+      height: 100%;
+
+      overflow: hidden;
+
+      background: #0b1320;
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+
+      width: 100%;
+      height: 100%;
+
+      max-width: none;
+
+      margin: 0;
+      padding: 0;
+    }
+
+    #game-container {
+      position: absolute;
+      inset: 0;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      background: #0b1320;
+    }
+
+    #game-container[hidden] {
+      display: none !important;
+    }
+
+    #game-container canvas {
+      display: block;
+
+      width: min(
+        100vw,
+        177.7778dvh
+      ) !important;
+
+      height: auto !important;
+      max-height: 100dvh;
+    }
+
+    .game-diagnostics {
+      position: fixed;
+
+      top: 15px;
+      right: 15px;
+
+      z-index: 100;
+
+      width: 270px;
+
+      background: rgba(11, 19, 32, 0.95);
+
+      border: 1px solid #34465a;
+      border-radius: 12px;
+
+      padding: 12px;
+
+      color: white;
+
+      font-family: Arial, sans-serif;
+
+      text-align: left;
+
+      box-sizing: border-box;
+    }
+
+    .game-diagnostics[hidden] {
+      display: none !important;
+    }
+
+    .game-diagnostics summary {
+      cursor: pointer;
+
+      font-size: 12px;
+
+      color: #35bbd4;
+
+      letter-spacing: 1px;
+    }
+
+    .game-diagnostics .status-row {
+      display: flex;
+      justify-content: space-between;
+
+      gap: 10px;
+
+      padding: 10px 0;
+
+      font-size: 12px;
+
+      overflow-wrap: anywhere;
+    }
+
+    .game-diagnostics .online {
+      color: #4ade80;
+    }
+
+    .game-diagnostics .offline {
+      color: #f87171;
+    }
+
+  </style>
+
+
+  <!-- PHASER GAME -->
+
+  <div id="game-container" hidden></div>
+
+
+  <!-- SYSTEM DIAGNOSTICS -->
+
+  <details class="game-diagnostics" hidden>
+
+    <summary>
+      SYSTEM DIAGNOSTICS
+    </summary>
+
+    <div class="status-row">
+
+      <span>Frontend</span>
+
+      <strong class="online">
+        ONLINE
+      </strong>
+
+    </div>
+
+    <div class="status-row">
+
+      <span>Backend API</span>
+
+      <strong id="backend-status">
+        CHECKING
+      </strong>
+
+    </div>
+
+    <div class="status-row">
+
+      <span>Multiplayer</span>
+
+      <strong id="socket-status">
+        CONNECTING
+      </strong>
+
+    </div>
+
+    <div class="status-row">
+
+      <span>Socket ID</span>
+
+      <strong id="socket-id">
+        --
+      </strong>
+
+    </div>
+
+    <div class="status-row">
+
+      <span>Connected Clients</span>
+
+      <strong id="player-count">
+        --
+      </strong>
+
+    </div>
+
+  </details>
+
+`;
+
+// ========================================
+// APPLICATION STATE
+// ========================================
+
+const gameContainer = document.getElementById(
+  "game-container"
+);
+
+const diagnostics = document.querySelector(
+  ".game-diagnostics"
+);
+
+let game = null;
+
+let leavingGame = false;
+
+let hudObserver = null;
+
+// ========================================
+// BACKEND CONNECTION
+// ========================================
+
+const SERVER_URL =
+  import.meta.env.VITE_SERVER_URL ||
+  "http://localhost:3000";
+
+const socket = io(SERVER_URL);
+
+// ========================================
+// DIAGNOSTICS STATUS
+// ========================================
+
+function setStatus(id, message, online) {
+
+  const element = document.getElementById(id);
+
+  if (!element) return;
+
+  element.textContent = message;
+
+  element.className = online
+    ? "online"
+    : "offline";
+
+}
+
+// ========================================
+// BACKEND HEALTH CHECK
+// ========================================
+
+async function checkBackend() {
+
+  try {
+
+    const response = await fetch(
+      `${SERVER_URL}/api/health`,
+      {
+        cache: "no-store"
+      }
+    );
+
+    if (!response.ok) {
+
+      throw new Error("Backend unavailable");
+
+    }
+
+    const data = await response.json();
+
+    setStatus(
+      "backend-status",
+      "ONLINE",
+      true
+    );
+
+    document.getElementById(
+      "player-count"
+    ).textContent = data.connectedPlayers ?? "--";
+
+  } catch (error) {
+
+    setStatus(
+      "backend-status",
+      "OFFLINE",
+      false
+    );
+
+    document.getElementById(
+      "player-count"
+    ).textContent = "--";
+
+  }
+
+}
+
+// ========================================
+// SOCKET.IO EVENTS
+// ========================================
+
+socket.on("connect", () => {
+
+  setStatus(
+    "socket-status",
+    "CONNECTED",
+    true
+  );
+
+  document.getElementById(
+    "socket-id"
+  ).textContent = socket.id;
+
+  checkBackend();
+
+});
+
+socket.on("disconnect", () => {
+
+  setStatus(
+    "socket-status",
+    "DISCONNECTED",
+    false
+  );
+
+  document.getElementById(
+    "socket-id"
+  ).textContent = "--";
+
+  checkBackend();
+
+});
+
+socket.on("connect_error", () => {
+
+  setStatus(
+    "socket-status",
+    "OFFLINE",
+    false
+  );
+
+});
+
+checkBackend();
+
+const healthInterval = setInterval(
+  checkBackend,
+  3000
+);
+
+// ========================================
+// GET ACTIVE PHASER SCENE
+// ========================================
+
+function getActiveScene() {
+
+  if (!game || !game.scene) {
+
+    return null;
+
+  }
+
+  const scenes = game.scene.getScenes(true);
+
+  return scenes.find(
+    scene => scene.player && scene.hud
+  ) || null;
+
+}
+
+// ========================================
+// DISABLE GAMEPLAY INPUT
+// ========================================
+
+function disableGameplayInput() {
+
+  const scene = getActiveScene();
+
+  if (!scene) return;
+
+  scene.hud?.closeMap();
+
+  const keyboard = scene.input?.keyboard;
+
+  if (keyboard) {
+
+    keyboard.resetKeys();
+
+    keyboard.enabled = false;
+
+  }
+
+  if (scene.cursors) {
+
+    Object.values(scene.cursors).forEach(
+      key => key?.reset?.()
+    );
+
+  }
+
+  if (scene.keys) {
+
+    Object.values(scene.keys).forEach(
+      key => key?.reset?.()
+    );
+
+  }
+
+  if (scene.player) {
+
+    scene.player.anims.stop();
+
+    scene.player.setTexture("astronaut");
+
+    scene.player.setDisplaySize(60, 80);
+
+    scene.wasMoving = false;
+
+  }
+
+}
+
+// ========================================
+// ENABLE GAMEPLAY INPUT
+// ========================================
+
+function enableGameplayInput() {
+
+  const scene = getActiveScene();
+
+  if (!scene) return;
+
+  const keyboard = scene.input?.keyboard;
+
+  if (keyboard) {
+
+    keyboard.resetKeys();
+
+    keyboard.enabled = true;
+
+  }
+
+}
+
+// ========================================
+// OPEN SETTINGS
+// ========================================
+
+function openSettings() {
+
+  if (
+    settings.isOpen() ||
+    customization.isOpen() ||
+    leavingGame
+  ) {
+
+    return;
+
+  }
+
+  if (game) {
+
+    disableGameplayInput();
+
+  }
+
+  settings.open();
+
+}
+
+// ========================================
+// OPEN CHARACTER CUSTOMIZATION
+// ========================================
+
+function openCustomization() {
+
+  // Customization is only available
+  // from the main menu.
+
+  if (
+    game ||
+    leavingGame ||
+    settings.isOpen() ||
+    customization.isOpen()
+  ) {
+
+    return;
+
+  }
+
+  customization.open();
+
+}
+
+// ========================================
+// CONNECT GAMEPLAY SETTINGS BUTTON
+// ========================================
+
+function connectGameplaySettings() {
+
+  const button = document.getElementById(
+    "hud-settings"
+  );
+
+  if (!button) {
+
+    return false;
+
+  }
+
+  button.disabled = false;
+
+  button.title = "Game Settings";
+
+  button.setAttribute(
+    "aria-label",
+    "Open game settings"
+  );
+
+  button.onclick = openSettings;
+
+  return true;
+
+}
+
+// ========================================
+// WATCH FOR GAMEPLAY HUD
+// ========================================
+
+function watchForGameplayHUD() {
+
+  hudObserver?.disconnect();
+
+  if (connectGameplaySettings()) {
+
+    return;
+
+  }
+
+  hudObserver = new MutationObserver(() => {
+
+    if (connectGameplaySettings()) {
+
+      hudObserver.disconnect();
+
+      hudObserver = null;
+
+    }
+
+  });
+
+  hudObserver.observe(
+    document.body,
+    {
+      childList: true,
+      subtree: true
+    }
+  );
+
+}
+
+// ========================================
+// LAUNCH GAME
+// ========================================
+
+function launchGame() {
+
+  if (game || leavingGame) {
+
+    return;
+
+  }
+
+  if (customization.isOpen()) {
+
+    customization.close();
+
+  }
+
+  settings.close({
+    notify: false,
+    restoreFocus: false
+  });
+
+  home.hide();
+
+  gameContainer.hidden = false;
+
+  diagnostics.hidden = false;
+
+  game = startGame();
+
+  watchForGameplayHUD();
+
+  console.log(
+    "System Breach — Gameplay started"
+  );
+
+}
+
+// ========================================
+// CLEAN UP GAMEPLAY ELEMENTS
+// ========================================
+
+function cleanupGameplayElements() {
+
+  document.getElementById(
+    "game-hud"
+  )?.remove();
+
+  document.getElementById(
+    "vision-overlay"
+  )?.remove();
+
+  document.querySelectorAll(
+    ".station-map-overlay"
+  ).forEach(element => {
+
+    element.remove();
+
+  });
+
+  gameContainer.replaceChildren();
+
+}
+
+// ========================================
+// RETURN TO MAIN MENU
+// ========================================
+
+function returnToMainMenu() {
+
+  if (leavingGame) {
+
+    return;
+
+  }
+
+  settings.close({
+    notify: false,
+    restoreFocus: false
+  });
+
+  hudObserver?.disconnect();
+
+  hudObserver = null;
+
+  // Already on the home screen
+
+  if (!game) {
+
+    gameContainer.hidden = true;
+
+    diagnostics.hidden = true;
+
+    home.show();
+
+    return;
+
+  }
+
+  leavingGame = true;
+
+  disableGameplayInput();
+
+  const scene = getActiveScene();
+
+  scene?.hud?.closeMap();
+
+  const oldGame = game;
+
+  oldGame.events.once("destroy", () => {
+
+    queueMicrotask(() => {
+
+      cleanupGameplayElements();
+
+      game = null;
+
+      leavingGame = false;
+
+      gameContainer.hidden = true;
+
+      diagnostics.hidden = true;
+
+      diagnostics.open = false;
+
+      home.show();
+
+      home.element.querySelector(
+        '[data-action="host"]'
+      )?.focus();
+
+      console.log(
+        "System Breach — Returned to main menu"
+      );
+
+    });
+
+  });
+
+  oldGame.destroy(true);
+
+}
+
+// ========================================
+// CREATE SETTINGS MENU
+// ========================================
+
+const settings = createSettings({
+
+  isInGame: () => Boolean(game),
+
+  onClose: () => {
+
+    if (game && !leavingGame) {
+
+      enableGameplayInput();
+
+    }
+
+  },
+
+  onBackToMenu: () => {
+
+    returnToMainMenu();
+
+  },
+
+  onChange: preferences => {
+
+    console.log(
+      "Settings updated:",
+      preferences
+    );
+
+  }
+
+});
+
+// ========================================
+// CREATE CHARACTER CUSTOMIZATION
+// ========================================
+
+const customization = createCustomization({
+
+  onSave: character => {
+
+    // Immediately update the astronaut
+    // and username on the home screen.
+
+    home.updateCharacter(character);
+
+    // Display a confirmation message.
+
+    home.showNotification(
+      "Character saved successfully!"
+    );
+
+    console.log(
+      "Character updated:",
+      character
+    );
+
+  },
+
+  onClose: () => {
+
+    console.log(
+      "Character customization closed"
+    );
+
+  }
+
+});
+
+// ========================================
+// CREATE HOME SCREEN
+// ========================================
+
+const home = createHome({
+
+  onHost: () => {
+
+    launchGame();
+
+  },
+
+  onCustomize: () => {
+
+    openCustomization();
+
+  },
+
+  onSettings: () => {
+
+    openSettings();
+
+  }
+
+});
+
+// ========================================
+// ESCAPE KEY HANDLING
+// ========================================
+
+function handleEscape(event) {
+
+  if (
+    event.key !== "Escape" ||
+    event.repeat ||
+    settings.isOpen() ||
+    customization.isOpen() ||
+    !game ||
+    leavingGame
+  ) {
+
+    return;
+
+  }
+
+  const scene = getActiveScene();
+
+  // Close the station map first.
+
+  if (scene?.hud?.isMapOpen()) {
+
+    event.preventDefault();
+
+    scene.hud.closeMap();
+
+    return;
+
+  }
+
+  // Otherwise, open gameplay settings.
+
+  event.preventDefault();
+
+  event.stopPropagation();
+
+  openSettings();
+
+}
+
+document.addEventListener(
+  "keydown",
+  handleEscape
+);
+
+// ========================================
+// START AT THE HOME SCREEN
+// ========================================
+
+home.show();
+
+// ========================================
+// VITE HOT RELOAD CLEANUP
+// ========================================
+
+if (import.meta.hot) {
+
+  import.meta.hot.dispose(() => {
+
+    clearInterval(healthInterval);
+
+    socket.disconnect();
+
+    hudObserver?.disconnect();
+
+    document.removeEventListener(
+      "keydown",
+      handleEscape
+    );
+
+    settings.destroy();
+
+    customization.destroy();
+
+    home.destroy();
+
+    if (game) {
+
+      game.destroy(true);
+
+      game = null;
+
+    }
+
+    cleanupGameplayElements();
+
+  });
+
+}
