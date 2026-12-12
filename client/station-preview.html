@@ -1,0 +1,250 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Breach | Station Preview</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #091322;
+            color: #e2e8f0;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        #game {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #hud {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            padding: 18px;
+            background: rgba(9, 19, 34, 0.92);
+            border: 1px solid #526b81;
+            border-radius: 12px;
+            pointer-events: none;
+        }
+
+        h2 {
+            margin: 0 0 8px;
+            font-size: 18px;
+        }
+
+        p {
+            margin: 6px 0;
+            font-size: 13px;
+            color: #b8c6d5;
+        }
+
+        #coordinates {
+            color: #9be4ed;
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="hud">
+    <h2>SYSTEM BREACH</h2>
+    <p>Cloud Station 01 — V6</p>
+    <p>WASD / Arrow keys: Move</p>
+    <p>Mouse wheel: Zoom</p>
+    <p>R: Reset position and zoom</p>
+    <p id="coordinates">Loading station...</p>
+    <p>Development preview — collisions disabled</p>
+</div>
+
+<div id="game"></div>
+
+<script type="module">
+
+import Phaser from "phaser";
+
+const WORLD_SIZE = 3200;
+const PLAYER_SPEED = 220;
+const PLAYER_WIDTH = 48;
+const PLAYER_HEIGHT = 64;
+
+class StationPreview extends Phaser.Scene {
+
+    constructor() {
+        super("StationPreview");
+    }
+
+    preload() {
+
+        this.load.image(
+            "station",
+            "/assets/maps/cloud-station-v6.png"
+        );
+
+        this.load.image(
+            "player",
+            "/assets/characters/base/colors/astronaut_blue_48x64.png"
+        );
+
+        this.load.on("loaderror", (file) => {
+            console.error("Asset loading failed:", file.key);
+        });
+    }
+
+    create() {
+
+        this.add.image(0, 0, "station")
+            .setOrigin(0, 0);
+
+        this.spawnX = 1600;
+        this.spawnY = 1840;
+
+        this.player = this.physics.add.sprite(
+            this.spawnX,
+            this.spawnY,
+            "player"
+        );
+
+        this.player.setDisplaySize(
+            PLAYER_WIDTH,
+            PLAYER_HEIGHT
+        );
+
+        this.player.setCollideWorldBounds(true);
+        this.player.setDepth(10);
+
+        this.physics.world.setBounds(
+            0, 0, WORLD_SIZE, WORLD_SIZE
+        );
+
+        this.cameras.main.setBounds(
+            0, 0, WORLD_SIZE, WORLD_SIZE
+        );
+
+        this.cameras.main.startFollow(
+            this.player,
+            true,
+            0.12,
+            0.12
+        );
+
+        this.cameras.main.setZoom(1.4);
+
+        this.cursors = this.input.keyboard.createCursorKeys();
+
+        this.keys = this.input.keyboard.addKeys({
+            up: Phaser.Input.Keyboard.KeyCodes.W,
+            down: Phaser.Input.Keyboard.KeyCodes.S,
+            left: Phaser.Input.Keyboard.KeyCodes.A,
+            right: Phaser.Input.Keyboard.KeyCodes.D,
+            reset: Phaser.Input.Keyboard.KeyCodes.R
+        });
+
+        this.input.on(
+            "wheel",
+            (pointer, objects, deltaX, deltaY) => {
+
+                const nextZoom =
+                    this.cameras.main.zoom - deltaY * 0.001;
+
+                this.cameras.main.setZoom(
+                    Phaser.Math.Clamp(nextZoom, 0.5, 2.5)
+                );
+            }
+        );
+
+        console.log("Station loaded successfully");
+        console.log("World: 3200 x 3200");
+        console.log("Character: 48 x 64");
+        console.log("Gameplay preview ready");
+    }
+
+    update() {
+
+        if (!this.player) return;
+
+        let x = 0;
+        let y = 0;
+
+        if (this.cursors.left.isDown || this.keys.left.isDown) {
+            x -= 1;
+        }
+
+        if (this.cursors.right.isDown || this.keys.right.isDown) {
+            x += 1;
+        }
+
+        if (this.cursors.up.isDown || this.keys.up.isDown) {
+            y -= 1;
+        }
+
+        if (this.cursors.down.isDown || this.keys.down.isDown) {
+            y += 1;
+        }
+
+        const movement = new Phaser.Math.Vector2(x, y);
+
+        if (movement.length() > 0) {
+            movement.normalize().scale(PLAYER_SPEED);
+        }
+
+        this.player.setVelocity(
+            movement.x,
+            movement.y
+        );
+
+        if (Phaser.Input.Keyboard.JustDown(this.keys.reset)) {
+
+            this.player.setVelocity(0, 0);
+
+            this.player.setPosition(
+                this.spawnX,
+                this.spawnY
+            );
+
+            this.cameras.main.setZoom(1.4);
+        }
+
+        document.getElementById("coordinates").textContent =
+            "X: " + Math.round(this.player.x) +
+            " | Y: " + Math.round(this.player.y) +
+            " | Zoom: " + this.cameras.main.zoom.toFixed(2);
+    }
+}
+
+const config = {
+
+    type: Phaser.AUTO,
+
+    parent: "game",
+
+    backgroundColor: "#091322",
+
+    scale: {
+        mode: Phaser.Scale.RESIZE,
+        width: window.innerWidth,
+        height: window.innerHeight
+    },
+
+    physics: {
+        default: "arcade",
+        arcade: {
+            gravity: { x: 0, y: 0 },
+            debug: false
+        }
+    },
+
+    scene: [StationPreview]
+};
+
+new Phaser.Game(config);
+
+</script>
+</body>
+</html>

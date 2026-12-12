@@ -1,0 +1,32 @@
+{
+  "sourceMap": "cloud-station-v7.png",
+  "coordinateSpace": {
+    "width": 1672,
+    "height": 941,
+    "units": "native image pixels"
+  },
+  "objects": [
+    {
+      "id": "storage-crate-rack",
+      "asset": "storage-crate-rack.png",
+      "x": 706,
+      "y": 756,
+      "width": 130,
+      "height": 57,
+      "origin": [
+        0,
+        0
+      ],
+      "collider": {
+        "enabled": true,
+        "shape": "rectangle",
+        "offsetX": 3,
+        "offsetY": 27,
+        "width": 124,
+        "height": 27
+      },
+      "movable": true
+    }
+  ],
+  "status": "pilot extraction only; original background still contains furniture; collider untested"
+}

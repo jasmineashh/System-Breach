@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>System Breach — V7 integration preview</title><style>
+*{box-sizing:border-box}body{margin:0;background:#091322;color:#dceaf5;font:14px Arial,sans-serif}header{padding:12px 18px;display:flex;align-items:center;flex-wrap:wrap;gap:14px}h1{font-size:18px;margin:0}label{display:flex;gap:5px;align-items:center}button{background:#26394d;color:white;border:1px solid #526b81;border-radius:6px;padding:8px 12px;cursor:pointer}#game{width:100%;height:calc(100vh - 112px);min-height:300px}#status,#error{padding:0 18px;margin:5px 0;font:13px monospace}#error{color:#ff9999}canvas{display:block}
+</style></head><body><header><h1>Cloud Station 01 — V7</h1><label><input type="checkbox" id="debug"> Hitboxes</label><label><input type="checkbox" id="solid" checked> Furniture collision</label><button id="reset">Reset</button><span>WASD / arrows · Scroll to zoom</span></header><div id="game"></div><p id="status">Loading…</p><p id="error"></p><script type="module">
+import Phaser from 'phaser';
+import {STATION_V7 as C} from './src/config/stationV7.js';
+const {width:W,height:H}=C.world, P=C.player, R=P.feetHitbox.radius,F=P.feetHitbox.offsetY;
+const debug=document.querySelector('#debug'),solid=document.querySelector('#solid'),status=document.querySelector('#status'),error=document.querySelector('#error');
+function inside(x,y,poly){let v=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [a,b]=poly[i],[c,d]=poly[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)v=!v;}return v;}
+function intersects(x,y,r,b){const a=Math.max(b.x,Math.min(x,b.x+b.w)),c=Math.max(b.y,Math.min(y,b.y+b.h));return (x-a)**2+(y-c)**2<r*r;}
+class Preview extends Phaser.Scene {
+ constructor(){super('v7');}
+ preload(){this.load.image('station',C.mapAssetPath);this.load.image('idle','/assets/characters/base/colors/astronaut_blue_48x64.png');this.load.spritesheet('walk','/assets/characters/spritesheets/astronaut_blue_walk.png',{frameWidth:192,frameHeight:256});this.load.on('loaderror',f=>error.textContent+='Asset failed: '+f.key+'; ');}
+ create(){
+  if(!['station','idle','walk'].every(k=>this.textures.exists(k))){error.textContent+='Missing required assets.';return;}
+  const src=this.textures.get('station').getSourceImage();if(src.width!==W||src.height!==H){error.textContent=`Map dimensions mismatch: ${src.width} × ${src.height}`;return;}
+  this.add.image(0,0,'station').setOrigin(0).setDepth(0);
+  this.objects=C.furniture.map(o=>({...o}));
+  for(const v of C.vents.filter(v=>v.enabled)){
+   const g=this.add.graphics().setDepth(1);g.fillStyle(0x152938);g.fillRoundedRect(v.x-v.width/2,v.y-v.height/2,v.width,v.height,4);g.lineStyle(2,0x92b5c8);g.strokeRoundedRect(v.x-v.width/2,v.y-v.height/2,v.width,v.height,4);g.lineStyle(2,0x7795a6);for(let i=-5;i<=5;i+=5)g.lineBetween(v.x-12,v.y+i,v.x+12,v.y+i);
+  }
+  if(!this.canMove(P.spawn.x,P.spawn.y)){error.textContent='Spawn blocked by configured geometry.';return;}
+  this.player=this.add.sprite(P.spawn.x,P.spawn.y,'idle').setDisplaySize(P.width,P.height).setDepth(10);
+  this.anims.create({key:'walking',frames:this.anims.generateFrameNumbers('walk',{start:0,end:5}),frameRate:10,repeat:-1});
+  this.keys=this.input.keyboard.addKeys('W,A,S,D');this.arrows=this.input.keyboard.createCursorKeys();this.input.keyboard.addCapture(['UP','DOWN','LEFT','RIGHT','W','A','S','D']);
+  this.overlay=this.add.graphics().setDepth(100);this.moving=false;
+  const cam=this.cameras.main;cam.setBounds(0,0,W,H);cam.startFollow(this.player,true,.15,.15);cam.setZoom(1.4);
+  this.input.on('wheel',(_p,_o,_x,y)=>cam.setZoom(Phaser.Math.Clamp(cam.zoom-y*.001,.6,2.8)));
+  document.querySelector('#reset').onclick=()=>{this.player.setPosition(P.spawn.x,P.spawn.y);cam.setZoom(1.4);solid.checked=true;};
+  solid.onchange=()=>{if(solid.checked&&!this.canMove(this.player.x,this.player.y)){solid.checked=false;error.textContent='Move away from furniture before enabling collision.';}else error.textContent='';};
+ }
+ canMove(x,y){const fy=y+F;const samples=[[x,fy],...Array.from({length:12},(_,i)=>[x+R*Math.cos(i*Math.PI/6),fy+R*Math.sin(i*Math.PI/6)])];return samples.every(([a,b])=>C.walkable.some(poly=>inside(a,b,poly)))&&(!solid.checked||!this.objects.some(o=>o.enabled&&intersects(x,fy,R,o)));}
+ update(_t,dt){if(!this.player)return;let x=Number(this.keys.D.isDown||this.arrows.right.isDown)-Number(this.keys.A.isDown||this.arrows.left.isDown),y=Number(this.keys.S.isDown||this.arrows.down.isDown)-Number(this.keys.W.isDown||this.arrows.up.isDown);const len=Math.hypot(x,y),d=P.speed*Math.min(dt/1000,.05),n=Math.max(1,Math.ceil(d/3)),ox=this.player.x,oy=this.player.y;if(len){x=x/len*d/n;y=y/len*d/n;for(let i=0;i<n;i++){if(this.canMove(this.player.x+x,this.player.y))this.player.x+=x;if(this.canMove(this.player.x,this.player.y+y))this.player.y+=y;}}const moving=ox!==this.player.x||oy!==this.player.y;if(x)this.player.setFlipX(x<0);if(moving&&!this.moving){this.player.play('walking');this.player.setDisplaySize(P.width,P.height);}else if(!moving&&this.moving){this.player.anims.stop();this.player.setTexture('idle').setDisplaySize(P.width,P.height);}this.moving=moving;
+  this.overlay.clear();if(debug.checked){this.overlay.lineStyle(2,0x4ade80,.9);for(const p of C.walkable)this.overlay.strokePoints(p.map(([x,y])=>({x,y})),true);this.overlay.strokeCircle(this.player.x,this.player.y+F,R);this.overlay.lineStyle(2,0xf87171,.9);for(const b of this.objects.filter(o=>o.enabled))this.overlay.strokeRect(b.x,b.y,b.w,b.h);}
+  const near=C.vents.find(v=>v.enabled&&Math.hypot(v.x-this.player.x,v.y-this.player.y-F)<48);status.textContent=`X ${Math.round(this.player.x)} Y ${Math.round(this.player.y)} | ${solid.checked?'Furniture solid':'Furniture passable'} | ${near?'Near '+near.id+' (visual only)':'Four vents — visual only'} | Zoom ${this.cameras.main.zoom.toFixed(2)}`;
+ }
+}
+new Phaser.Game({type:Phaser.AUTO,parent:'game',backgroundColor:'#091322',scale:{mode:Phaser.Scale.RESIZE,width:window.innerWidth,height:Math.max(300,window.innerHeight-112)},scene:Preview});
+</script></body></html>

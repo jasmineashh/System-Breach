@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System Breach — Furniture Collision Pilot</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091322;color:#e2e8f0;font:14px Arial,sans-serif}main{max-width:1100px;margin:auto;padding:18px}h1{font-size:22px;margin:0 0 6px}p{line-height:1.5;margin:5px 0 12px;color:#b8c6d5}#game{width:100%;aspect-ratio: 16/9;border:1px solid #40566b;overflow:hidden}canvas{display:block}#controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}button{background:#26394d;color:#fff;border:1px solid #526b81;padding:9px 14px;border-radius:6px;cursor:pointer}label{display:flex;align-items:center;gap:6px}#status{font-family:monospace;color:#9be4ed;min-height:42px;white-space:pre-wrap}#error{color:#fca5a5;white-space:pre-wrap}</style>
+</head>
+<body><main><h1>System Breach — Dynamic furniture pilot</h1><p>WASD / arrows: move. Drag the crate rack to a new position. Toggle furniture collision or show the hitboxes. Walls always remain solid.</p><div id="controls"><label><input id="solid" type="checkbox" checked> Furniture collision</label><label><input id="debug" type="checkbox" checked> Show hitboxes</label><button id="reset">Reset test</button></div><div id="game"></div><p id="status">Loading assets…</p><p id="error"></p></main>
+<script type="module">
+import Phaser from 'phaser';
+const W=960,H=540;
+const B={x:35,y:35,w:890,h:470};
+const R=10, FEET=23, SPEED=220, SCALE=2;
+const spawn={x:230,y:270};
+const initialRack={x:470,y:175};
+const status=document.querySelector('#status');
+const error=document.querySelector('#error');
+const solid=document.querySelector('#solid');
+const debug=document.querySelector('#debug');
+const reset=document.querySelector('#reset');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function intersectsCircleRect(x,y,r,b){const cx=clamp(x,b.x,b.x+b.w);const cy=clamp(y,b.y,b.y+b.h);return (x-cx)**2+(y-cy)**2<r*r;}
+class Pilot extends Phaser.Scene {
+  constructor(){super('pilot');}
+  preload(){
+    this.load.json('rackConfig','/assets/environment/furniture/storage-crate-rack.json');
+    this.load.image('rack','/assets/environment/furniture/storage-crate-rack.png');
+    this.load.image('idle','/assets/characters/base/colors/astronaut_blue_48x64.png');
+    this.load.spritesheet('walk','/assets/characters/spritesheets/astronaut_blue_walk.png',{frameWidth:192,frameHeight:256});
+    this.load.on('loaderror',f=>{error.textContent+='Asset failed: '+f.key+'\n';});
+  }
+  create(){
+    const data=this.cache.json.get('rackConfig');
+    const obj=data?.objects?.find(o=>o.id==='storage-crate-rack');
+    if(!obj||obj.collider?.shape!=='rectangle'||!['width','height','offsetX','offsetY'].every(k=>Number.isFinite(obj.collider[k]))||!Number.isFinite(obj.width)||!Number.isFinite(obj.height)||obj.width<=0||obj.height<=0||obj.collider.width<=0||obj.collider.height<=0||!this.textures.exists('rack')||!this.textures.exists('idle')||!this.textures.exists('walk')){error.textContent+='Invalid or missing pilot assets.';return;}
+    this.obj=obj;
+    this.add.rectangle(W/2,H/2,W,H,0x091322);
+    this.add.rectangle(W/2,H/2,B.w+20,B.h+20,0x34465e).setStrokeStyle(3,0x9be4ed);
+    this.add.rectangle(W/2,H/2,B.w,B.h,0x91aabd);
+    const floor=this.add.graphics();floor.lineStyle(1,0x526b81,.28);
+    for(let x=B.x;x<=B.x+B.w;x+=48){floor.lineBetween(x,B.y,x,B.y+B.h);}
+    for(let y=B.y;y<=B.y+B.h;y+=48){floor.lineBetween(B.x,y,B.x+B.w,y);}
+    this.add.text(55,50,'COLLISION TEST ROOM',{fontSize:'15px',color:'#26394d'});
+    this.rack=this.add.image(initialRack.x,initialRack.y,'rack').setOrigin(0,0).setDisplaySize(obj.width*SCALE,obj.height*SCALE).setInteractive({draggable:true});
+    this.input.setDraggable(this.rack);
+    this.player=this.add.sprite(spawn.x,spawn.y,'idle').setDisplaySize(48,64);
+    this.anims.create({key:'walking',frames:this.anims.generateFrameNumbers('walk',{start:0,end:5}),frameRate:10,repeat:-1});
+    this.cursors=this.input.keyboard.createCursorKeys();
+    this.keys=this.input.keyboard.addKeys('W,A,S,D');
+    this.input.keyboard.addCapture(['UP','DOWN','LEFT','RIGHT','W','A','S','D']);
+    this.overlay=this.add.graphics().setDepth(1000);
+    this.blocked=false;this.moving=false;this.rejected=false;
+    solid.checked=obj.collider.enabled!==false;
+    this.input.on('drag',(_pointer,gameObject,x,y)=>{
+      if(gameObject!==this.rack||!obj.movable)return;
+      const nx=clamp(x,B.x,B.x+B.w-this.rack.displayWidth),ny=clamp(y,B.y,B.y+B.h-this.rack.displayHeight);
+      if(solid.checked&&intersectsCircleRect(this.player.x,this.player.y+FEET,R,this.collider(nx,ny))){this.rejected=true;return;}
+      this.rack.setPosition(nx,ny);this.rejected=false;
+    });
+    solid.addEventListener('change',()=>{if(solid.checked&&intersectsCircleRect(this.player.x,this.player.y+FEET,R,this.collider())){solid.checked=false;this.rejected=true;}else this.rejected=false;});
+    reset.addEventListener('click',()=>{this.player.setPosition(spawn.x,spawn.y);this.rack.setPosition(initialRack.x,initialRack.y);solid.checked=true;this.rejected=false;});
+  }
+  collider(x=this.rack.x,y=this.rack.y){const c=this.obj.collider;return{x:x+c.offsetX*SCALE,y:y+c.offsetY*SCALE,w:c.width*SCALE,h:c.height*SCALE};}
+  canMove(x,y){const fy=y+FEET;return x-R>=B.x&&x+R<=B.x+B.w&&fy-R>=B.y&&fy+R<=B.y+B.h&&(!solid.checked||!intersectsCircleRect(x,fy,R,this.collider()));}
+  update(_time,delta){
+    if(!this.player||!this.rack)return;
+    let dx=Number(this.keys.D.isDown||this.cursors.right.isDown)-Number(this.keys.A.isDown||this.cursors.left.isDown);
+    let dy=Number(this.keys.S.isDown||this.cursors.down.isDown)-Number(this.keys.W.isDown||this.cursors.up.isDown);
+    const len=Math.hypot(dx,dy);const distance=SPEED*Math.min(delta/1000,.05);const steps=Math.max(1,Math.ceil(distance/3));
+    if(len){dx=dx/len*distance/steps;dy=dy/len*distance/steps;}
+    const ox=this.player.x,oy=this.player.y;this.blocked=false;
+    for(let i=0;i<steps;i++){if(dx){if(this.canMove(this.player.x+dx,this.player.y))this.player.x+=dx;else this.blocked=true;}if(dy){if(this.canMove(this.player.x,this.player.y+dy))this.player.y+=dy;else this.blocked=true;}}
+    const moving=this.player.x!==ox||this.player.y!==oy;
+    if(dx)this.player.setFlipX(dx<0);
+    if(moving&&!this.moving){this.player.play('walking');this.player.setDisplaySize(48,64);}
+    else if(!moving&&this.moving){this.player.anims.stop();this.player.setTexture('idle').setDisplaySize(48,64);}
+    this.moving=moving;
+    const c=this.collider();this.player.setDepth(this.player.y+FEET);this.rack.setDepth(c.y+c.h);
+    this.overlay.clear();
+    if(debug.checked){this.overlay.lineStyle(2,0x4ade80);this.overlay.strokeRect(B.x,B.y,B.w,B.h);this.overlay.strokeCircle(this.player.x,this.player.y+FEET,R);this.overlay.lineStyle(2,solid.checked?0xf87171:0xfbbf24);this.overlay.strokeRect(c.x,c.y,c.w,c.h);}
+    status.textContent=`Player: ${Math.round(this.player.x)}, ${Math.round(this.player.y)} | Rack: ${Math.round(this.rack.x)}, ${Math.round(this.rack.y)} | Furniture: ${solid.checked?'SOLID':'PASSABLE'} | ${this.blocked?'BLOCKED':'CLEAR'}\n${this.rejected?'Move rejected: furniture would overlap player.':'Walls always solid. Test-only environment.'}`;
+  }
+}
+new Phaser.Game({type:Phaser.AUTO,parent:'game',backgroundColor:'#091322',scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:W,height:H},scene:Pilot});
+</script></body></html>
