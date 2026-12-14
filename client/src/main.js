@@ -6,8 +6,9 @@ import { io } from "socket.io-client";
 
 import { startGame } from "./game.js";
 
-import { createHome } from "./ui/home.js";
+import { STATION_V71 } from "./config/stationV71.js";
 
+import { createHome } from "./ui/home.js";
 import { createSettings } from "./ui/settings.js";
 
 import {
@@ -25,24 +26,18 @@ document.querySelector("#app").innerHTML = `
     html, body {
       margin: 0;
       padding: 0;
-
       width: 100%;
       height: 100%;
-
       overflow: hidden;
-
       background: #0b1320;
     }
 
     #app {
       position: fixed;
       inset: 0;
-
       width: 100%;
       height: 100%;
-
       max-width: none;
-
       margin: 0;
       padding: 0;
     }
@@ -50,11 +45,9 @@ document.querySelector("#app").innerHTML = `
     #game-container {
       position: absolute;
       inset: 0;
-
       display: flex;
       align-items: center;
       justify-content: center;
-
       background: #0b1320;
     }
 
@@ -64,39 +57,24 @@ document.querySelector("#app").innerHTML = `
 
     #game-container canvas {
       display: block;
-
-      width: min(
-        100vw,
-        177.7778dvh
-      ) !important;
-
+      width: min(100vw, 177.7778dvh) !important;
       height: auto !important;
       max-height: 100dvh;
     }
 
     .game-diagnostics {
       position: fixed;
-
       top: 15px;
       right: 15px;
-
       z-index: 100;
-
       width: 270px;
-
       background: rgba(11, 19, 32, 0.95);
-
       border: 1px solid #34465a;
       border-radius: 12px;
-
       padding: 12px;
-
       color: white;
-
       font-family: Arial, sans-serif;
-
       text-align: left;
-
       box-sizing: border-box;
     }
 
@@ -106,24 +84,17 @@ document.querySelector("#app").innerHTML = `
 
     .game-diagnostics summary {
       cursor: pointer;
-
       font-size: 12px;
-
       color: #35bbd4;
-
       letter-spacing: 1px;
     }
 
     .game-diagnostics .status-row {
       display: flex;
       justify-content: space-between;
-
       gap: 10px;
-
       padding: 10px 0;
-
       font-size: 12px;
-
       overflow-wrap: anywhere;
     }
 
@@ -137,11 +108,9 @@ document.querySelector("#app").innerHTML = `
 
   </style>
 
-
   <!-- PHASER GAME -->
 
   <div id="game-container" hidden></div>
-
 
   <!-- SYSTEM DIAGNOSTICS -->
 
@@ -152,53 +121,43 @@ document.querySelector("#app").innerHTML = `
     </summary>
 
     <div class="status-row">
-
       <span>Frontend</span>
 
       <strong class="online">
         ONLINE
       </strong>
-
     </div>
 
     <div class="status-row">
-
       <span>Backend API</span>
 
       <strong id="backend-status">
         CHECKING
       </strong>
-
     </div>
 
     <div class="status-row">
-
       <span>Multiplayer</span>
 
       <strong id="socket-status">
         CONNECTING
       </strong>
-
     </div>
 
     <div class="status-row">
-
       <span>Socket ID</span>
 
       <strong id="socket-id">
         --
       </strong>
-
     </div>
 
     <div class="status-row">
-
       <span>Connected Clients</span>
 
       <strong id="player-count">
         --
       </strong>
-
     </div>
 
   </details>
@@ -218,9 +177,7 @@ const diagnostics = document.querySelector(
 );
 
 let game = null;
-
 let leavingGame = false;
-
 let hudObserver = null;
 
 // ========================================
@@ -248,7 +205,6 @@ function setStatus(id, message, online) {
   element.className = online
     ? "online"
     : "offline";
-
 }
 
 // ========================================
@@ -268,8 +224,9 @@ async function checkBackend() {
 
     if (!response.ok) {
 
-      throw new Error("Backend unavailable");
-
+      throw new Error(
+        "Backend unavailable"
+      );
     }
 
     const data = await response.json();
@@ -280,9 +237,14 @@ async function checkBackend() {
       true
     );
 
-    document.getElementById(
-      "player-count"
-    ).textContent = data.connectedPlayers ?? "--";
+    const countElement =
+      document.getElementById("player-count");
+
+    if (countElement) {
+
+      countElement.textContent =
+        data.connectedPlayers ?? "--";
+    }
 
   } catch (error) {
 
@@ -292,12 +254,13 @@ async function checkBackend() {
       false
     );
 
-    document.getElementById(
-      "player-count"
-    ).textContent = "--";
+    const countElement =
+      document.getElementById("player-count");
 
+    if (countElement) {
+      countElement.textContent = "--";
+    }
   }
-
 }
 
 // ========================================
@@ -317,7 +280,6 @@ socket.on("connect", () => {
   ).textContent = socket.id;
 
   checkBackend();
-
 });
 
 socket.on("disconnect", () => {
@@ -333,7 +295,6 @@ socket.on("disconnect", () => {
   ).textContent = "--";
 
   checkBackend();
-
 });
 
 socket.on("connect_error", () => {
@@ -343,7 +304,6 @@ socket.on("connect_error", () => {
     "OFFLINE",
     false
   );
-
 });
 
 checkBackend();
@@ -362,7 +322,6 @@ function getActiveScene() {
   if (!game || !game.scene) {
 
     return null;
-
   }
 
   const scenes = game.scene.getScenes(true);
@@ -370,7 +329,19 @@ function getActiveScene() {
   return scenes.find(
     scene => scene.player && scene.hud
   ) || null;
+}
 
+// ========================================
+// CHECK ACTIVE MISSION
+// ========================================
+
+function isMissionOpen() {
+
+  const scene = getActiveScene();
+
+  return Boolean(
+    scene?.ec2Interaction?.isOpen()
+  );
 }
 
 // ========================================
@@ -392,7 +363,6 @@ function disableGameplayInput() {
     keyboard.resetKeys();
 
     keyboard.enabled = false;
-
   }
 
   if (scene.cursors) {
@@ -400,7 +370,6 @@ function disableGameplayInput() {
     Object.values(scene.cursors).forEach(
       key => key?.reset?.()
     );
-
   }
 
   if (scene.keys) {
@@ -408,7 +377,6 @@ function disableGameplayInput() {
     Object.values(scene.keys).forEach(
       key => key?.reset?.()
     );
-
   }
 
   if (scene.player) {
@@ -417,12 +385,13 @@ function disableGameplayInput() {
 
     scene.player.setTexture("astronaut");
 
-    scene.player.setDisplaySize(60, 80);
+    scene.player.setDisplaySize(
+      STATION_V71.player.width,
+      STATION_V71.player.height
+    );
 
     scene.wasMoving = false;
-
   }
-
 }
 
 // ========================================
@@ -433,7 +402,7 @@ function enableGameplayInput() {
 
   const scene = getActiveScene();
 
-  if (!scene) return;
+  if (!scene || isMissionOpen()) return;
 
   const keyboard = scene.input?.keyboard;
 
@@ -442,9 +411,7 @@ function enableGameplayInput() {
     keyboard.resetKeys();
 
     keyboard.enabled = true;
-
   }
-
 }
 
 // ========================================
@@ -456,21 +423,18 @@ function openSettings() {
   if (
     settings.isOpen() ||
     customization.isOpen() ||
-    leavingGame
+    leavingGame ||
+    isMissionOpen()
   ) {
-
     return;
-
   }
 
   if (game) {
 
     disableGameplayInput();
-
   }
 
   settings.open();
-
 }
 
 // ========================================
@@ -479,22 +443,16 @@ function openSettings() {
 
 function openCustomization() {
 
-  // Customization is only available
-  // from the main menu.
-
   if (
     game ||
     leavingGame ||
     settings.isOpen() ||
     customization.isOpen()
   ) {
-
     return;
-
   }
 
   customization.open();
-
 }
 
 // ========================================
@@ -510,7 +468,6 @@ function connectGameplaySettings() {
   if (!button) {
 
     return false;
-
   }
 
   button.disabled = false;
@@ -525,7 +482,6 @@ function connectGameplaySettings() {
   button.onclick = openSettings;
 
   return true;
-
 }
 
 // ========================================
@@ -539,7 +495,6 @@ function watchForGameplayHUD() {
   if (connectGameplaySettings()) {
 
     return;
-
   }
 
   hudObserver = new MutationObserver(() => {
@@ -549,9 +504,7 @@ function watchForGameplayHUD() {
       hudObserver.disconnect();
 
       hudObserver = null;
-
     }
-
   });
 
   hudObserver.observe(
@@ -561,7 +514,6 @@ function watchForGameplayHUD() {
       subtree: true
     }
   );
-
 }
 
 // ========================================
@@ -573,13 +525,11 @@ function launchGame() {
   if (game || leavingGame) {
 
     return;
-
   }
 
   if (customization.isOpen()) {
 
     customization.close();
-
   }
 
   settings.close({
@@ -600,7 +550,6 @@ function launchGame() {
   console.log(
     "System Breach — Gameplay started"
   );
-
 }
 
 // ========================================
@@ -617,16 +566,24 @@ function cleanupGameplayElements() {
     "vision-overlay"
   )?.remove();
 
+  document.getElementById(
+    "ec2-game-mission-host"
+  )?.remove();
+
   document.querySelectorAll(
     ".station-map-overlay"
   ).forEach(element => {
 
     element.remove();
-
   });
 
-  gameContainer.replaceChildren();
+  const app = document.getElementById("app");
 
+  if (app) {
+    app.inert = false;
+  }
+
+  gameContainer.replaceChildren();
 }
 
 // ========================================
@@ -638,7 +595,6 @@ function returnToMainMenu() {
   if (leavingGame) {
 
     return;
-
   }
 
   settings.close({
@@ -650,8 +606,6 @@ function returnToMainMenu() {
 
   hudObserver = null;
 
-  // Already on the home screen
-
   if (!game) {
 
     gameContainer.hidden = true;
@@ -661,7 +615,6 @@ function returnToMainMenu() {
     home.show();
 
     return;
-
   }
 
   leavingGame = true;
@@ -671,6 +624,8 @@ function returnToMainMenu() {
   const scene = getActiveScene();
 
   scene?.hud?.closeMap();
+
+  scene?.ec2Interaction?.destroy();
 
   const oldGame = game;
 
@@ -699,13 +654,10 @@ function returnToMainMenu() {
       console.log(
         "System Breach — Returned to main menu"
       );
-
     });
-
   });
 
   oldGame.destroy(true);
-
 }
 
 // ========================================
@@ -721,15 +673,12 @@ const settings = createSettings({
     if (game && !leavingGame) {
 
       enableGameplayInput();
-
     }
-
   },
 
   onBackToMenu: () => {
 
     returnToMainMenu();
-
   },
 
   onChange: preferences => {
@@ -738,9 +687,7 @@ const settings = createSettings({
       "Settings updated:",
       preferences
     );
-
   }
-
 });
 
 // ========================================
@@ -751,12 +698,7 @@ const customization = createCustomization({
 
   onSave: character => {
 
-    // Immediately update the astronaut
-    // and username on the home screen.
-
     home.updateCharacter(character);
-
-    // Display a confirmation message.
 
     home.showNotification(
       "Character saved successfully!"
@@ -766,7 +708,6 @@ const customization = createCustomization({
       "Character updated:",
       character
     );
-
   },
 
   onClose: () => {
@@ -774,9 +715,7 @@ const customization = createCustomization({
     console.log(
       "Character customization closed"
     );
-
   }
-
 });
 
 // ========================================
@@ -788,21 +727,17 @@ const home = createHome({
   onHost: () => {
 
     launchGame();
-
   },
 
   onCustomize: () => {
 
     openCustomization();
-
   },
 
   onSettings: () => {
 
     openSettings();
-
   }
-
 });
 
 // ========================================
@@ -814,14 +749,15 @@ function handleEscape(event) {
   if (
     event.key !== "Escape" ||
     event.repeat ||
+    event.defaultPrevented ||
     settings.isOpen() ||
     customization.isOpen() ||
     !game ||
-    leavingGame
+    leavingGame ||
+    isMissionOpen()
   ) {
 
     return;
-
   }
 
   const scene = getActiveScene();
@@ -835,7 +771,6 @@ function handleEscape(event) {
     scene.hud.closeMap();
 
     return;
-
   }
 
   // Otherwise, open gameplay settings.
@@ -845,7 +780,6 @@ function handleEscape(event) {
   event.stopPropagation();
 
   openSettings();
-
 }
 
 document.addEventListener(
@@ -886,14 +820,15 @@ if (import.meta.hot) {
 
     if (game) {
 
+      getActiveScene()
+        ?.ec2Interaction
+        ?.destroy();
+
       game.destroy(true);
 
       game = null;
-
     }
 
     cleanupGameplayElements();
-
   });
-
 }

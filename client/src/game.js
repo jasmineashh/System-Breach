@@ -1,10 +1,12 @@
+
 import { hatPath } from "./ui/customize.js";
 import { STATION_V71 } from "./config/stationV71.js";
-
 import Phaser from "phaser";
 
 import { createVision } from "./vision.js";
 import { createHUD } from "./hud.js";
+
+import { attachEC2Interaction } from "./missions/ec2/ec2Interaction.js";
 
 import {
   loadCharacter,
@@ -25,7 +27,11 @@ const MAP_SCALE = 1;
 
 const PLAYER_SPEED = STATION_V71.player.speed;
 
-const CAMERA_ZOOM = Math.max(1.8, GAME_WIDTH / 850, GAME_HEIGHT / 460);
+const CAMERA_ZOOM = Math.max(
+  1.8,
+  GAME_WIDTH / 850,
+  GAME_HEIGHT / 460
+);
 
 const PLAYER_WIDTH = STATION_V71.player.width;
 const PLAYER_HEIGHT = STATION_V71.player.height;
@@ -47,33 +53,32 @@ const WALKABLE_AREAS = STATION_V71.walkable;
 // RECTANGULAR OBSTACLES
 // ========================================
 
-const OBSTACLES = STATION_V71.furniture.filter(o => o.enabled && o.shape !== "ellipse");
+const OBSTACLES = STATION_V71.furniture.filter(
+  o => o.enabled && o.shape !== "ellipse"
+);
 
 // ========================================
 // ROUND OBSTACLES
 // ========================================
 
 const ROUND_OBSTACLES = STATION_V71.furniture
-    .filter(o => o.enabled && o.shape === "ellipse")
-    .map(o => ({
-        x: o.x + o.w / 2,
-        y: o.y + o.h / 2,
-        rx: o.w / 2,
-        ry: o.h / 2
-    }));
+  .filter(o => o.enabled && o.shape === "ellipse")
+  .map(o => ({
+    x: o.x + o.w / 2,
+    y: o.y + o.h / 2,
+    rx: o.w / 2,
+    ry: o.h / 2
+  }));
 
 // ========================================
 // START GAME
 // ========================================
 
 export function startGame() {
-
   return new Phaser.Game({
-
     type: Phaser.AUTO,
 
     width: GAME_WIDTH,
-
     height: GAME_HEIGHT,
 
     parent: "game-container",
@@ -81,23 +86,15 @@ export function startGame() {
     backgroundColor: "#070c18",
 
     antialias: true,
-
     pixelArt: false,
-
     roundPixels: false,
 
     scene: {
-
       preload,
-
       create,
-
       update
-
     }
-
   });
-
 }
 
 // ========================================
@@ -106,17 +103,18 @@ export function startGame() {
 
 function preload() {
 
-  // Load the saved player customization.
+  this.character = loadCharacter();
 
-  
-    this.character = loadCharacter();
+  const selectedHatPath = hatPath(
+    this.character.hat
+  );
 
-    const selectedHatPath = hatPath(this.character.hat);
-
-    if (selectedHatPath) {
-        this.load.image("player-hat", selectedHatPath);
-    }
-    
+  if (selectedHatPath) {
+    this.load.image(
+      "player-hat",
+      selectedHatPath
+    );
+  }
 
   const selectedColor = this.character.color;
 
@@ -128,41 +126,27 @@ function preload() {
   // Station map
 
   this.load.image(
-
     "station",
-
     STATION_V71.gameplayAssetPath
-
   );
 
-  // Selected astronaut standing image
+  // Standing astronaut
 
   this.load.image(
-
     "astronaut",
-
     getCharacterImage(selectedColor)
-
   );
 
-  // Selected astronaut walking animation
+  // Walking animation
 
   this.load.spritesheet(
-
     "astronaut-walk",
-
     `/assets/characters/spritesheets/astronaut_${selectedColor}_walk.png`,
-
     {
-
       frameWidth: 192,
-
       frameHeight: 256
-
     }
-
   );
-
 }
 
 // ========================================
@@ -172,45 +156,32 @@ function preload() {
 function createAnimations(scene) {
 
   if (scene.anims.exists("walk")) {
-
     return;
-
   }
 
   if (!scene.textures.exists("astronaut-walk")) {
-
     console.warn(
       "Walking spritesheet could not be loaded."
     );
 
     return;
-
   }
 
   scene.anims.create({
-
     key: "walk",
 
     frames: scene.anims.generateFrameNumbers(
-
       "astronaut-walk",
-
       {
-
         start: 0,
-
         end: 5
-
       }
-
     ),
 
     frameRate: WALK_FRAME_RATE,
 
     repeat: -1
-
   });
-
 }
 
 // ========================================
@@ -222,41 +193,27 @@ function pointInPolygon(x, y, polygon) {
   let inside = false;
 
   for (
-
     let i = 0, j = polygon.length - 1;
-
     i < polygon.length;
-
     j = i++
-
   ) {
 
     const [xi, yi] = polygon[i];
-
     const [xj, yj] = polygon[j];
 
     const intersects =
-
       (yi > y) !== (yj > y) &&
-
       x <
-
         ((xj - xi) * (y - yi)) /
-
         (yj - yi) +
-
         xi;
 
     if (intersects) {
-
       inside = !inside;
-
     }
-
   }
 
   return inside;
-
 }
 
 // ========================================
@@ -266,67 +223,43 @@ function pointInPolygon(x, y, polygon) {
 function isWalkable(worldX, worldY) {
 
   const x = worldX / MAP_SCALE;
-
   const y = worldY / MAP_SCALE;
 
   const insideWalkableArea =
-
     WALKABLE_AREAS.some(polygon =>
-
       pointInPolygon(x, y, polygon)
-
     );
 
   if (!insideWalkableArea) {
-
     return false;
-
   }
-
-  // Rectangular obstacles
 
   for (const obstacle of OBSTACLES) {
 
     if (
-
       x >= obstacle.x &&
-
       x <= obstacle.x + obstacle.w &&
-
       y >= obstacle.y &&
-
       y <= obstacle.y + obstacle.h
-
     ) {
-
       return false;
-
     }
-
   }
-
-  // Round obstacles
 
   for (const obstacle of ROUND_OBSTACLES) {
 
     const dx =
-
       (x - obstacle.x) / obstacle.rx;
 
     const dy =
-
       (y - obstacle.y) / obstacle.ry;
 
     if (dx * dx + dy * dy <= 1) {
-
       return false;
-
     }
-
   }
 
   return true;
-
 }
 
 // ========================================
@@ -334,41 +267,65 @@ function isWalkable(worldX, worldY) {
 // ========================================
 
 function canMoveTo(playerX, playerY) {
-    const x = playerX;
-    const y = playerY + FEET_OFFSET;
-    const r = HITBOX_RADIUS;
 
-    const samples = [
-        [x, y],
-        ...Array.from({length: 12}, (_, i) => [
-            x + r * Math.cos(i * Math.PI / 6),
-            y + r * Math.sin(i * Math.PI / 6)
-        ])
-    ];
+  const x = playerX;
+  const y = playerY + FEET_OFFSET;
+  const r = HITBOX_RADIUS;
 
-    if (!samples.every(([a, b]) =>
-        WALKABLE_AREAS.some(poly =>
-            pointInPolygon(a, b, poly)
-        )
-    )) return false;
+  const samples = [
+    [x, y],
 
-    return !STATION_V71.furniture.some(o => {
-        if (!o.enabled) return false;
+    ...Array.from(
+      { length: 12 },
+      (_, i) => [
+        x + r * Math.cos(i * Math.PI / 6),
+        y + r * Math.sin(i * Math.PI / 6)
+      ]
+    )
+  ];
 
-        if (o.shape === "ellipse") {
-            return (
-                ((x - o.x - o.w / 2) / (o.w / 2 + r)) ** 2 +
-                ((y - o.y - o.h / 2) / (o.h / 2 + r)) ** 2
-            ) < 1;
-        }
+  if (
+    !samples.every(([a, b]) =>
+      WALKABLE_AREAS.some(poly =>
+        pointInPolygon(a, b, poly)
+      )
+    )
+  ) {
+    return false;
+  }
 
-        const a = Math.max(o.x, Math.min(x, o.x + o.w));
-        const b = Math.max(o.y, Math.min(y, o.y + o.h));
+  return !STATION_V71.furniture.some(o => {
 
-        return (x - a) ** 2 + (y - b) ** 2 < r * r;
-    });
+    if (!o.enabled) return false;
+
+    if (o.shape === "ellipse") {
+
+      return (
+        ((x - o.x - o.w / 2) /
+          (o.w / 2 + r)) ** 2 +
+
+        ((y - o.y - o.h / 2) /
+          (o.h / 2 + r)) ** 2
+      ) < 1;
+    }
+
+    const a = Math.max(
+      o.x,
+      Math.min(x, o.x + o.w)
+    );
+
+    const b = Math.max(
+      o.y,
+      Math.min(y, o.y + o.h)
+    );
+
+    return (
+      (x - a) ** 2 +
+      (y - b) ** 2
+    ) < r * r;
+
+  });
 }
-
 
 // ========================================
 // COLLISION DEBUG GRAPHICS
@@ -385,21 +342,15 @@ function createCollisionDebug(scene) {
   WALKABLE_AREAS.forEach(polygon => {
 
     const points = polygon.map(([x, y]) => ({
-
       x: x * MAP_SCALE,
-
       y: y * MAP_SCALE
-
     }));
 
     graphics.fillStyle(0x00ff66, 0.12);
-
     graphics.lineStyle(2, 0x00ff66, 0.8);
 
     graphics.fillPoints(points, true);
-
     graphics.strokePoints(points, true);
-
   });
 
   // Rectangular obstacles
@@ -407,33 +358,21 @@ function createCollisionDebug(scene) {
   OBSTACLES.forEach(obstacle => {
 
     graphics.fillStyle(0xff3333, 0.3);
-
     graphics.lineStyle(2, 0xff3333, 0.9);
 
     graphics.fillRect(
-
       obstacle.x * MAP_SCALE,
-
       obstacle.y * MAP_SCALE,
-
       obstacle.w * MAP_SCALE,
-
       obstacle.h * MAP_SCALE
-
     );
 
     graphics.strokeRect(
-
       obstacle.x * MAP_SCALE,
-
       obstacle.y * MAP_SCALE,
-
       obstacle.w * MAP_SCALE,
-
       obstacle.h * MAP_SCALE
-
     );
-
   });
 
   // Round obstacles
@@ -441,39 +380,26 @@ function createCollisionDebug(scene) {
   ROUND_OBSTACLES.forEach(obstacle => {
 
     graphics.fillStyle(0xff3333, 0.3);
-
     graphics.lineStyle(2, 0xff3333, 0.9);
 
     graphics.fillEllipse(
-
       obstacle.x * MAP_SCALE,
-
       obstacle.y * MAP_SCALE,
-
       obstacle.rx * 2 * MAP_SCALE,
-
       obstacle.ry * 2 * MAP_SCALE
-
     );
 
     graphics.strokeEllipse(
-
       obstacle.x * MAP_SCALE,
-
       obstacle.y * MAP_SCALE,
-
       obstacle.rx * 2 * MAP_SCALE,
-
       obstacle.ry * 2 * MAP_SCALE
-
     );
-
   });
 
   graphics.setVisible(DEBUG_COLLISIONS);
 
   return graphics;
-
 }
 
 // ========================================
@@ -485,64 +411,72 @@ function create() {
   // Station background
 
   this.station = this.add.image(
-
     0,
-
     0,
-
     "station"
-
   );
 
   this.station.setOrigin(0, 0);
 
   this.station.setDisplaySize(
-
     WORLD_WIDTH,
-
     WORLD_HEIGHT
-
   );
 
-  // Create selected walking animation
+  // ========================================
+  // STATION VENTS
+  // ========================================
 
-  for (const v of STATION_V71.vents.filter(v => v.enabled)) {
+  for (
+    const v of STATION_V71.vents.filter(
+      v => v.enabled
+    )
+  ) {
+
     const g = this.add.graphics().setDepth(1);
 
     g.fillStyle(0x152938);
+
     g.fillRoundedRect(
-        v.x - v.width / 2,
-        v.y - v.height / 2,
-        v.width,
-        v.height,
-        4
+      v.x - v.width / 2,
+      v.y - v.height / 2,
+      v.width,
+      v.height,
+      4
     );
 
     g.lineStyle(2, 0x92b5c8);
+
     g.strokeRoundedRect(
-        v.x - v.width / 2,
-        v.y - v.height / 2,
-        v.width,
-        v.height,
-        4
+      v.x - v.width / 2,
+      v.y - v.height / 2,
+      v.width,
+      v.height,
+      4
     );
 
     g.lineStyle(2, 0x7795a6);
 
     for (let i = -5; i <= 5; i += 5) {
-        g.lineBetween(
-            v.x - 12, v.y + i,
-            v.x + 12, v.y + i
-        );
+
+      g.lineBetween(
+        v.x - 12,
+        v.y + i,
+        v.x + 12,
+        v.y + i
+      );
     }
-}
+  }
 
-createAnimations(this);
+  // Create selected walking animation
 
-  // Player spawn position
+  createAnimations(this);
+
+  // ========================================
+  // PLAYER SPAWN
+  // ========================================
 
   this.playerX = STATION_V71.player.spawn.x;
-
   this.playerY = STATION_V71.player.spawn.y;
 
   this.wasMoving = false;
@@ -550,19 +484,12 @@ createAnimations(this);
   // Player shadow
 
   this.playerShadow = this.add.ellipse(
-
     this.playerX,
-
     this.playerY + FEET_OFFSET,
-
     42,
-
     10,
-
     0x000000,
-
     0.28
-
   );
 
   this.playerShadow.setDepth(19);
@@ -570,74 +497,59 @@ createAnimations(this);
   // Player sprite
 
   this.player = this.add.sprite(
-
     this.playerX,
-
     this.playerY,
-
     "astronaut"
-
   );
 
   this.player.setDisplaySize(
-
     PLAYER_WIDTH,
-
     PLAYER_HEIGHT
-
   );
 
-  
-    this.player.setDepth(20);
+  this.player.setDepth(20);
 
-    this.playerHat = null;
+  // ========================================
+  // PLAYER HAT
+  // ========================================
 
-    if (
-        this.character.hat !== "none" &&
-        this.textures.exists("player-hat")
-    ) {
-        this.playerHat = this.add.image(
-            this.playerX,
-            this.playerY - 26,
-            "player-hat"
-        );
+  this.playerHat = null;
 
-        this.playerHat
-            .setDisplaySize(40, 25)
-            .setDepth(22);
-    }
-    
+  if (
+    this.character.hat !== "none" &&
+    this.textures.exists("player-hat")
+  ) {
 
-  // Saved customized username
+    this.playerHat = this.add.image(
+      this.playerX,
+      this.playerY - 26,
+      "player-hat"
+    );
+
+    this.playerHat
+      .setDisplaySize(40, 25)
+      .setDepth(22);
+  }
+
+  // ========================================
+  // PLAYER NAME
+  // ========================================
 
   this.playerName = this.add.text(
-
     this.playerX,
-
     this.playerY - 48,
-
     this.character.name,
-
     {
-
       fontFamily: "Arial",
-
       fontSize: "16px",
-
       fontStyle: "bold",
-
       color: "#ffffff",
-
       stroke: "#101923",
-
       strokeThickness: 4
-
     }
-
   );
 
   this.playerName.setOrigin(0.5);
-
   this.playerName.setDepth(21);
 
   // ========================================
@@ -645,11 +557,9 @@ createAnimations(this);
   // ========================================
 
   this.cursors =
-
     this.input.keyboard.createCursorKeys();
 
   this.keys =
-
     this.input.keyboard.addKeys("W,A,S,D");
 
   // ========================================
@@ -657,25 +567,18 @@ createAnimations(this);
   // ========================================
 
   this.collisionDebug =
-
     createCollisionDebug(this);
 
   this.input.keyboard.on(
-
     "keydown-F2",
-
     event => {
 
       if (event.repeat) return;
 
       this.collisionDebug.setVisible(
-
         !this.collisionDebug.visible
-
       );
-
     }
-
   );
 
   // ========================================
@@ -685,41 +588,26 @@ createAnimations(this);
   const camera = this.cameras.main;
 
   camera.setBounds(
-
     0,
-
     0,
-
     WORLD_WIDTH,
-
     WORLD_HEIGHT
-
   );
 
   camera.setZoom(CAMERA_ZOOM);
 
   camera.startFollow(
-
     this.playerShadow,
-
     false,
-
     0.1,
-
     0.1,
-
     0,
-
     FEET_OFFSET
-
   );
 
   camera.centerOn(
-
     this.playerX,
-
     this.playerY
-
   );
 
   // ========================================
@@ -729,35 +617,23 @@ createAnimations(this);
   this.vision = createVision(this);
 
   this.input.keyboard.on(
-
     "keydown-L",
-
     event => {
 
       if (!event.repeat) {
-
         this.vision.sabotageLights();
-
       }
-
     }
-
   );
 
   this.input.keyboard.on(
-
     "keydown-R",
-
     event => {
 
       if (!event.repeat) {
-
         this.vision.restoreLights();
-
       }
-
     }
-
   );
 
   // ========================================
@@ -766,30 +642,38 @@ createAnimations(this);
 
   this.hud = createHUD(this);
 
+  // ========================================
+  // EC2 MISSION INTEGRATION
+  // Development-only local validation
+  // ========================================
+
+  this.ec2Interaction =
+    attachEC2Interaction(this);
+
   document.getElementById(
-
     "hud-report"
-
   )?.remove();
 
-  // Station map shortcut
+  // ========================================
+  // STATION MAP SHORTCUT
+  // ========================================
 
   this.input.keyboard.on(
-
     "keydown-M",
-
     event => {
 
-      if (event.repeat) return;
+      if (
+        event.repeat ||
+        this.ec2Interaction?.isOpen()
+      ) {
+        return;
+      }
 
       this.hud.toggleMap();
 
       this.input.keyboard.resetKeys();
-
     }
-
   );
-
 }
 
 // ========================================
@@ -799,7 +683,6 @@ createAnimations(this);
 function update(time, delta) {
 
   let dx = 0;
-
   let dy = 0;
 
   // ========================================
@@ -807,68 +690,44 @@ function update(time, delta) {
   // ========================================
 
   if (
-
     this.cursors.left.isDown ||
-
     this.keys.A.isDown
-
   ) {
-
     dx--;
-
   }
 
   if (
-
     this.cursors.right.isDown ||
-
     this.keys.D.isDown
-
   ) {
-
     dx++;
-
   }
 
   if (
-
     this.cursors.up.isDown ||
-
     this.keys.W.isDown
-
   ) {
-
     dy--;
-
   }
 
   if (
-
     this.cursors.down.isDown ||
-
     this.keys.S.isDown
-
   ) {
-
     dy++;
-
   }
 
-  // Disable movement while viewing map
-  // or while gameplay keyboard is disabled.
+  // ========================================
+  // DISABLE MOVEMENT DURING OVERLAYS
+  // ========================================
 
   if (
-
     document.getElementById("map-player-marker") ||
-
-    !this.input.keyboard.enabled
-
+    !this.input.keyboard.enabled ||
+    this.ec2Interaction?.isOpen()
   ) {
-
     dx = 0;
-
     dy = 0;
-
   }
 
   // ========================================
@@ -878,55 +737,44 @@ function update(time, delta) {
   const length = Math.hypot(dx, dy);
 
   if (length > 0) {
-
     dx /= length;
-
     dy /= length;
-
   }
 
   const distance =
-
     PLAYER_SPEED * Math.min(delta / 1000, 0.05);
 
   const previousX = this.playerX;
-
   const previousY = this.playerY;
 
   // ========================================
   // COLLISION SAFE MOVEMENT
   // ========================================
 
-  const steps = Math.max(
+  if (dx !== 0 || dy !== 0) {
 
-    1,
+    const steps = Math.max(
+      1,
+      Math.ceil(distance / 3)
+    );
 
-    Math.ceil(distance / 3)
+    const stepX = dx * distance / steps;
+    const stepY = dy * distance / steps;
 
-  );
+    for (let i = 0; i < steps; i++) {
 
-  const stepX = dx * distance / steps;
+      const nextX = this.playerX + stepX;
 
-  const stepY = dy * distance / steps;
+      if (canMoveTo(nextX, this.playerY)) {
+        this.playerX = nextX;
+      }
 
-  for (let i = 0; i < steps; i++) {
+      const nextY = this.playerY + stepY;
 
-    const nextX = this.playerX + stepX;
-
-    if (canMoveTo(nextX, this.playerY)) {
-
-      this.playerX = nextX;
-
+      if (canMoveTo(this.playerX, nextY)) {
+        this.playerY = nextY;
+      }
     }
-
-    const nextY = this.playerY + stepY;
-
-    if (canMoveTo(this.playerX, nextY)) {
-
-      this.playerY = nextY;
-
-    }
-
   }
 
   // ========================================
@@ -934,9 +782,7 @@ function update(time, delta) {
   // ========================================
 
   const isMoving =
-
     this.playerX !== previousX ||
-
     this.playerY !== previousY;
 
   // ========================================
@@ -950,7 +796,6 @@ function update(time, delta) {
   } else if (dx > 0) {
 
     this.player.setFlipX(false);
-
   }
 
   // ========================================
@@ -958,31 +803,22 @@ function update(time, delta) {
   // ========================================
 
   this.player.setPosition(
-
     this.playerX,
-
     this.playerY
-
   );
 
   this.playerShadow.setPosition(
-
     this.playerX,
-
     this.playerY + FEET_OFFSET
-
   );
 
   this.playerName.setPosition(
-
     this.playerX,
-
     this.playerY - 48
-
   );
 
   // ========================================
-  // SELECTED CHARACTER WALKING ANIMATION
+  // WALKING ANIMATION
   // ========================================
 
   if (isMoving && !this.wasMoving) {
@@ -992,57 +828,47 @@ function update(time, delta) {
       this.player.play("walk", true);
 
       this.player.setDisplaySize(
-
         PLAYER_WIDTH,
-
         PLAYER_HEIGHT
-
       );
-
     }
 
   } else if (!isMoving && this.wasMoving) {
 
     this.player.anims.stop();
 
-    // Return to the selected character's
-    // standing image.
-
     this.player.setTexture("astronaut");
 
     this.player.setDisplaySize(
-
       PLAYER_WIDTH,
-
       PLAYER_HEIGHT
-
     );
-
   }
 
-  
-    if (this.playerHat) {
-        this.playerHat.setPosition(
-            this.player.x,
-            this.player.y - 26
-        );
+  // ========================================
+  // UPDATE PLAYER HAT
+  // ========================================
 
-        this.playerHat.setFlipX(
-            this.player.flipX
-        );
+  if (this.playerHat) {
 
-        this.playerHat.setVisible(
-            this.player.visible
-        );
+    this.playerHat.setPosition(
+      this.player.x,
+      this.player.y - 26
+    );
 
-        this.playerName.setPosition(
-            this.player.x,
-            this.player.y - 54
-        );
-    }
+    this.playerHat.setFlipX(
+      this.player.flipX
+    );
 
-    this.wasMoving = isMoving;
-    
+    this.playerHat.setVisible(
+      this.player.visible
+    );
 
+    this.playerName.setPosition(
+      this.player.x,
+      this.player.y - 54
+    );
+  }
+
+  this.wasMoving = isMoving;
 }
-

@@ -1,59 +1,111 @@
 import { STATION_V71 } from "./config/stationV71.js";
 
 export function createHUD(scene) {
-
-  
-const tasks = [
+  const tasks = [
     {
-        id: "ec2",
-        name: "EC2: Recover server instance",
-        completed: false
+      id: "ec2",
+      name: "EC2: Recover server instance",
+      completed: false
     },
     {
-        id: "network",
-        name: "Network: Repair cables",
-        completed: false
+      id: "network",
+      name: "Network: Repair cables",
+      completed: false
     },
     {
-        id: "database",
-        name: "Database: Restore RDS access",
-        completed: false
+      id: "database",
+      name: "Database: Restore RDS access",
+      completed: false
     },
     {
-        id: "security",
-        name: "Security: Assign permissions",
-        completed: false
+      id: "security",
+      name: "Security: Assign permissions",
+      completed: false
     },
     {
-        id: "storage",
-        name: "Storage: Organize S3 files",
-        completed: false
+      id: "storage",
+      name: "Storage: Organize S3 files",
+      completed: false
     },
     {
-        id: "power",
-        name: "Power: Restore systems",
-        completed: false
+      id: "power",
+      name: "Power: Restore systems",
+      completed: false
     }
-];
-
+  ];
 
   // ========================================
   // MAP ROOM LABELS
   // ========================================
 
-  const mapRooms = [];
+  const mapRooms = [
+    {
+      name: "EC2",
+      x: 18,
+      y: 14,
+      bg: "rgba(66, 133, 212, 0.26)",
+      border: "rgba(125, 185, 255, 0.8)",
+      glow: "rgba(66, 133, 212, 0.45)"
+    },
+    {
+      name: "Database",
+      x: 52,
+      y: 7.5,
+      bg: "rgba(57, 185, 129, 0.24)",
+      border: "rgba(109, 237, 178, 0.82)",
+      glow: "rgba(57, 185, 129, 0.45)"
+    },
+    {
+      name: "Network",
+      x: 83.5,
+      y: 14,
+      bg: "rgba(146, 112, 212, 0.24)",
+      border: "rgba(199, 176, 255, 0.82)",
+      glow: "rgba(146, 112, 212, 0.45)"
+    },
+    {
+      name: "Security",
+      x: 18,
+      y: 88,
+      bg: "rgba(223, 114, 165, 0.22)",
+      border: "rgba(255, 178, 212, 0.82)",
+      glow: "rgba(223, 114, 165, 0.45)"
+    },
+    {
+      name: "Storage",
+      x: 52,
+      y: 94,
+      bg: "rgba(201, 185, 139, 0.22)",
+      border: "rgba(242, 228, 187, 0.82)",
+      glow: "rgba(201, 185, 139, 0.45)"
+    },
+    {
+      name: "Power",
+      x: 85,
+      y: 88,
+      bg: "rgba(243, 154, 80, 0.24)",
+      border: "rgba(255, 202, 152, 0.82)",
+      glow: "rgba(243, 154, 80, 0.45)"
+    },
+    {
+      name: "Meeting Hub",
+      x: 52,
+      y: 40,
+      bg: "rgba(53, 187, 212, 0.24)",
+      border: "rgba(150, 241, 255, 0.82)",
+      glow: "rgba(53, 187, 212, 0.45)"
+    }
+  ];
 
   // ========================================
   // HUD CONTAINER
   // ========================================
 
   const hud = document.createElement("div");
-
   hud.id = "game-hud";
 
   hud.innerHTML = `
     <style>
-
       #game-hud {
         position: fixed;
         inset: 0;
@@ -135,7 +187,9 @@ const tasks = [
         border-color: #39b981;
       }
 
-      /* TOP RIGHT BUTTONS */
+      /* ====================================
+         TOP RIGHT BUTTONS
+         ==================================== */
 
       .hud-top-right {
         position: absolute;
@@ -170,7 +224,9 @@ const tasks = [
         cursor: default;
       }
 
-      /* CURRENT ROOM NAME */
+      /* ====================================
+         CURRENT ROOM NAME
+         ==================================== */
 
       .hud-room-label {
         position: absolute;
@@ -192,7 +248,9 @@ const tasks = [
         margin-top: 7px;
       }
 
-      /* USE BUTTON */
+      /* ====================================
+         USE BUTTON
+         ==================================== */
 
       .hud-actions {
         position: absolute;
@@ -276,6 +334,7 @@ const tasks = [
         color: #35bbd4;
         font-size: clamp(12px, 1.4vw, 19px);
         font-weight: bold;
+        letter-spacing: 0.5px;
       }
 
       .station-map-close {
@@ -283,7 +342,7 @@ const tasks = [
         color: white;
         border: none;
         padding: 8px 14px;
-        border-radius: 6px;
+        border-radius: 8px;
         font-size: 18px;
         cursor: pointer;
       }
@@ -306,70 +365,61 @@ const tasks = [
         user-select: none;
       }
 
-      /* ROOM NAME LABELS */
+      /* ====================================
+         ROOM NAME LABELS
+         ==================================== */
 
       .map-room-label {
         position: absolute;
-
         transform: translate(-50%, -50%);
-
-        background: rgba(9, 23, 38, 0.88);
-        color: #e9f8ff;
-
-        border: 1px solid rgba(133, 225, 255, 0.5);
-        border-radius: 6px;
-
-        padding: 7px 12px;
-
-        font-size: clamp(8px, 1.05vw, 14px);
-        font-weight: bold;
-        letter-spacing: 1px;
-
+        background: var(--room-bg, rgba(20, 35, 51, 0.28));
+        border: 1.5px solid var(--room-border, rgba(255, 255, 255, 0.6));
+        box-shadow:
+          0 6px 18px rgba(0, 0, 0, 0.25),
+          0 0 12px var(--room-glow, rgba(255, 255, 255, 0.18));
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        border-radius: 10px;
+        padding: 6px 14px;
+        color: #ffffff;
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: clamp(10px, 1.05vw, 15px);
+        font-weight: 800;
+        letter-spacing: 0.4px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
         white-space: nowrap;
         text-align: center;
-
-        box-shadow: 0 3px 12px #0004;
-
         pointer-events: none;
         user-select: none;
-
         z-index: 2;
       }
 
-      /* PLAYER LOCATION */
+      /* ====================================
+         PLAYER LOCATION
+         ==================================== */
 
       #map-player-marker {
         position: absolute;
-
         width: 16px;
         height: 16px;
-
         background: #35bbd4;
         border: 3px solid white;
         border-radius: 50%;
-
         transform: translate(-50%, -50%);
-
         box-sizing: border-box;
-
         box-shadow:
           0 0 10px #35bbd4,
           0 0 20px #35bbd4;
-
         z-index: 5;
-
         pointer-events: none;
       }
 
       #map-player-marker::after {
         content: "";
-
         position: absolute;
         inset: -7px;
-
         border-radius: 50%;
         border: 2px solid #35bbd4;
-
         animation: mapMarkerPulse 1.8s infinite;
       }
 
@@ -378,22 +428,21 @@ const tasks = [
           transform: scale(0.7);
           opacity: 1;
         }
-
         to {
           transform: scale(1.5);
           opacity: 0;
         }
       }
 
-      /* MAP FOOTER */
+      /* ====================================
+         MAP FOOTER
+         ==================================== */
 
       .station-map-footer {
         display: flex;
         align-items: center;
         justify-content: space-between;
-
         margin-top: 15px;
-
         color: #91afc4;
         font-size: 12px;
       }
@@ -407,17 +456,20 @@ const tasks = [
       .map-legend-dot {
         width: 11px;
         height: 11px;
-
         background: #35bbd4;
         border: 2px solid white;
         border-radius: 50%;
       }
 
+      /* ====================================
+         RESPONSIVE MAP
+         ==================================== */
+
       @media (max-width: 700px) {
         .map-room-label {
-          padding: 3px 5px;
-          font-size: 7px;
-          letter-spacing: 0;
+          padding: 4px 8px;
+          font-size: 8px;
+          border-radius: 7px;
         }
       }
 
@@ -426,15 +478,10 @@ const tasks = [
           animation: none;
         }
       }
-
     </style>
 
-    <!-- TASK PROGRESS -->
-
     <div class="hud-top-left">
-
       <div class="hud-panel">
-
         <div class="hud-title">
           TOTAL TASKS COMPLETED
         </div>
@@ -442,66 +489,61 @@ const tasks = [
         <div class="hud-progress-track">
           <div id="hud-progress-fill"></div>
         </div>
-
       </div>
 
       <div class="hud-panel hud-task-panel">
-
-        <div class="hud-title"
-             style="color: #35bbd4; margin-bottom: 10px;">
+        <div
+          class="hud-title"
+          style="
+            color: #35bbd4;
+            margin-bottom: 10px;
+          "
+        >
           CLOUD MISSIONS
         </div>
 
-        
-    <button
-        id="hud-mission-toggle"
-        type="button"
-        aria-expanded="true"
-        aria-controls="hud-mission-content"
-        style="
-            pointer-events:auto;
-            width:100%;
-            padding:7px;
-            margin-bottom:8px;
-            background:#203548;
-            color:#9be4ed;
-            border:1px solid #52677e;
-            border-radius:6px;
-            cursor:pointer;
-        "
-    >
-        Hide missions
-    </button>
+        <button
+          id="hud-mission-toggle"
+          type="button"
+          aria-expanded="true"
+          aria-controls="hud-mission-content"
+          style="
+            pointer-events: auto;
+            width: 100%;
+            padding: 7px;
+            margin-bottom: 8px;
+            background: #203548;
+            color: #9be4ed;
+            border: 1px solid #52677e;
+            border-radius: 6px;
+            cursor: pointer;
+          "
+        >
+          Hide missions
+        </button>
 
-    <div id="hud-mission-content">
-        <div id="hud-task-list"></div>
+        <div id="hud-mission-content">
+          <div id="hud-task-list"></div>
 
-        <div style="
-            margin-top:10px;
-            padding-top:10px;
-            border-top:1px solid #344e65;
-            font-size:12px;
-            color:#91a9bf;
-        ">
+          <div style="
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #344e65;
+            font-size: 12px;
+            color: #91a9bf;
+          ">
             Meeting Hub: Emergency meeting
+          </div>
         </div>
-    </div>
-    
-
       </div>
-
     </div>
-
-    <!-- SETTINGS AND MAP BUTTONS -->
 
     <div class="hud-top-right">
-
       <button
         class="hud-icon-button"
         id="hud-settings"
         title="Settings"
         aria-label="Settings"
-        disabled
       >
         ⚙
       </button>
@@ -527,13 +569,9 @@ const tasks = [
           <path d="M15 6v15"/>
         </svg>
       </button>
-
     </div>
 
-    <!-- CURRENT ROOM -->
-
     <div class="hud-room-label">
-
       <div id="hud-room-name">
         Corridor
       </div>
@@ -541,13 +579,9 @@ const tasks = [
       <div class="hud-room-subtitle">
         CLOUD STATION 01
       </div>
-
     </div>
 
-    <!-- USE BUTTON -->
-
     <div class="hud-actions">
-
       <button
         class="hud-action-button"
         id="hud-use"
@@ -557,188 +591,142 @@ const tasks = [
         USE
         <span class="hud-key">[ E ]</span>
       </button>
-
     </div>
   `;
 
   document.body.appendChild(hud);
 
-  // ========================================
-  // TASK LIST AND PROGRESS
-  // ========================================
-
   function renderTasks() {
-
-    const taskList =
-      hud.querySelector("#hud-task-list");
-
+    const taskList = hud.querySelector("#hud-task-list");
     taskList.innerHTML = "";
 
     tasks.forEach(task => {
-
       const row = document.createElement("div");
-
       row.className = task.completed
         ? "hud-task completed"
         : "hud-task";
 
-      const checkbox =
-        document.createElement("span");
+      const checkbox = document.createElement("span");
+      checkbox.className = "hud-task-checkbox";
+      checkbox.textContent = task.completed ? "✓" : "";
 
-      checkbox.className =
-        "hud-task-checkbox";
-
-      checkbox.textContent =
-        task.completed ? "✓" : "";
-
-      const name =
-        document.createElement("span");
-
+      const name = document.createElement("span");
       name.textContent = task.name;
 
       row.append(checkbox, name);
-
       taskList.appendChild(row);
     });
 
-    const completed =
-      tasks.filter(task => task.completed).length;
+    const completed = tasks.filter(task => task.completed).length;
+    const percentage = (completed / tasks.length) * 100;
 
-    const percentage =
-      completed / tasks.length * 100;
-
-    hud.querySelector(
-      "#hud-progress-fill"
-    ).style.width = `${percentage}%`;
+    hud.querySelector("#hud-progress-fill").style.width = `${percentage}%`;
   }
 
   function completeTask(taskId) {
-
-    const task = tasks.find(
-      task => task.id === taskId
-    );
+    const task = tasks.find(task => task.id === taskId);
 
     if (task && !task.completed) {
-
       task.completed = true;
-
       renderTasks();
     }
   }
 
-  // ========================================
-  // ROOM DETECTION
-  // ========================================
-
   function detectRoom() {
     const x = scene.playerX;
-    const y = scene.playerY +
-        STATION_V71.player.feetHitbox.offsetY;
+    const y = scene.playerY + STATION_V71.player.feetHitbox.offsetY;
 
     const rooms = [
-        "EC2 Server Room",
-        "Database Room",
-        "Network Center",
-        "Security Room",
-        "Storage Room",
-        "Power Station",
-        "Meeting Hub"
+      "EC2 Server Room",
+      "Database Room",
+      "Network Center",
+      "Security Room",
+      "Storage Room",
+      "Power Station",
+      "Meeting Hub"
     ];
 
     function inside(px, py, polygon) {
-        let result = false;
+      let result = false;
 
-        for (
-            let i = 0, j = polygon.length - 1;
-            i < polygon.length;
-            j = i++
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const [a, b] = polygon[i];
+        const [c, d] = polygon[j];
+
+        if (
+          (b > py) !== (d > py) &&
+          px < ((c - a) * (py - b)) / (d - b) + a
         ) {
-            const [a, b] = polygon[i];
-            const [c, d] = polygon[j];
-
-            if (
-                (b > py) !== (d > py) &&
-                px < (c - a) * (py - b) / (d - b) + a
-            ) {
-                result = !result;
-            }
+          result = !result;
         }
+      }
 
-        return result;
+      return result;
     }
 
     for (let i = 0; i < rooms.length; i++) {
-        if (inside(x, y, STATION_V71.walkable[i])) {
-            return rooms[i];
-        }
+      if (inside(x, y, STATION_V71.walkable[i])) {
+        return rooms[i];
+      }
     }
 
     return "Corridor";
-}
-
-  // ========================================
-  // INTERACTION BUTTON
-  // ========================================
+  }
 
   let useAction = null;
 
   function setInteraction(action) {
-
     useAction = action;
-
-    hud.querySelector(
-      "#hud-use"
-    ).disabled = !action;
+    hud.querySelector("#hud-use").disabled = !action;
   }
 
   hud.querySelector("#hud-use").onclick = () => {
-
     if (useAction) {
-
       useAction();
     }
   };
 
-  // ========================================
-  // MAP OVERLAY
-  // ========================================
+  let settingsAction = null;
+
+  function setSettingsHandler(action) {
+    settingsAction = action;
+  }
+
+  hud.querySelector("#hud-settings").onclick = () => {
+    if (settingsAction) {
+      settingsAction();
+      return;
+    }
+
+    window.dispatchEvent(
+      new CustomEvent("systembreach:open-settings")
+    );
+  };
 
   let mapOverlay = null;
 
   function closeMap() {
-
     if (!mapOverlay) return;
 
     mapOverlay.remove();
-
     mapOverlay = null;
-
     scene.input.keyboard.resetKeys();
   }
 
   function toggleMap() {
-
     if (mapOverlay) {
-
       closeMap();
-
       return;
     }
 
     scene.input.keyboard.resetKeys();
 
-    mapOverlay =
-      document.createElement("div");
-
-    mapOverlay.className =
-      "station-map-overlay";
+    mapOverlay = document.createElement("div");
+    mapOverlay.className = "station-map-overlay";
 
     mapOverlay.innerHTML = `
-
       <div class="station-map-panel">
-
         <div class="station-map-header">
-
           <strong class="station-map-title">
             CLOUD STATION 01 - MAP
           </strong>
@@ -750,13 +738,9 @@ const tasks = [
           >
             ✕
           </button>
-
         </div>
 
         <div class="station-map-image-wrapper">
-
-          <!-- ORIGINAL STATION IMAGE -->
-
           <img
             src="${STATION_V71.mapAssetPath}"
             class="station-map-image"
@@ -764,181 +748,120 @@ const tasks = [
             draggable="false"
           />
 
-          <!-- ROOM LABELS -->
-
           ${mapRooms.map(room => `
-
             <div
               class="map-room-label"
               style="
                 left: ${room.x}%;
                 top: ${room.y}%;
+                --room-bg: ${room.bg};
+                --room-border: ${room.border};
+                --room-glow: ${room.glow};
               "
             >
               ${room.name}
             </div>
-
           `).join("")}
 
-          <!-- PLAYER LOCATION -->
-
           <div id="map-player-marker"></div>
-
         </div>
 
         <div class="station-map-footer">
-
           <div class="map-legend">
-
             <span class="map-legend-dot"></span>
-
             YOUR LOCATION
-
           </div>
 
           <span>[ M ] CLOSE MAP</span>
-
         </div>
-
       </div>
-
     `;
 
     document.body.appendChild(mapOverlay);
 
-    mapOverlay.querySelector(
-      "#close-station-map"
-    ).onclick = closeMap;
+    mapOverlay.querySelector("#close-station-map").onclick = closeMap;
 
-    // Click outside to close
-
-    mapOverlay.addEventListener(
-      "click",
-      event => {
-
-        if (event.target === mapOverlay) {
-
-          closeMap();
-        }
-
+    mapOverlay.addEventListener("click", event => {
+      if (event.target === mapOverlay) {
+        closeMap();
       }
-    );
+    });
 
     updateMapMarker();
   }
-
-  // ========================================
-  // UPDATE LIVE PLAYER LOCATION
-  // ========================================
 
   function updateMapMarker() {
-
     if (!mapOverlay) return;
 
-    const marker = mapOverlay.querySelector(
-      "#map-player-marker"
-    );
+    const marker = mapOverlay.querySelector("#map-player-marker");
 
-    marker.style.left =
-      `${scene.playerX / STATION_V71.world.width * 100}%`;
-
-    marker.style.top =
-      `${scene.playerY / STATION_V71.world.height * 100}%`;
+    marker.style.left = `${(scene.playerX / STATION_V71.world.width) * 100}%`;
+    marker.style.top = `${(scene.playerY / STATION_V71.world.height) * 100}%`;
   }
 
-  hud.querySelector(
-    "#hud-map"
-  ).onclick = toggleMap;
-
-  // ========================================
-  // UPDATE HUD
-  // ========================================
+  hud.querySelector("#hud-map").onclick = toggleMap;
 
   function update() {
-
-    hud.querySelector(
-      "#hud-room-name"
-    ).textContent = detectRoom();
-
+    hud.querySelector("#hud-room-name").textContent = detectRoom();
     updateMapMarker();
   }
 
+  const missionToggle = hud.querySelector("#hud-mission-toggle");
+  const missionContent = hud.querySelector("#hud-mission-content");
 
-    const missionToggle = hud.querySelector(
-        "#hud-mission-toggle"
+  let missionsVisible = true;
+
+  try {
+    missionsVisible =
+      localStorage.getItem("system-breach-missions-visible") !== "false";
+  } catch {}
+
+  function updateMissionVisibility() {
+    missionContent.hidden = !missionsVisible;
+
+    missionToggle.textContent = missionsVisible
+      ? "Hide missions"
+      : "Show missions";
+
+    missionToggle.setAttribute(
+      "aria-expanded",
+      String(missionsVisible)
     );
-
-    const missionContent = hud.querySelector(
-        "#hud-mission-content"
-    );
-
-    let missionsVisible = true;
 
     try {
-        missionsVisible =
-            localStorage.getItem(
-                "system-breach-missions-visible"
-            ) !== "false";
+      localStorage.setItem(
+        "system-breach-missions-visible",
+        String(missionsVisible)
+      );
     } catch {}
+  }
 
-    function updateMissionVisibility() {
-        missionContent.hidden = !missionsVisible;
-
-        missionToggle.textContent = missionsVisible
-            ? "Hide missions"
-            : "Show missions";
-
-        missionToggle.setAttribute(
-            "aria-expanded",
-            String(missionsVisible)
-        );
-
-        try {
-            localStorage.setItem(
-                "system-breach-missions-visible",
-                String(missionsVisible)
-            );
-        } catch {}
-    }
-
-    missionToggle.onclick = () => {
-        missionsVisible = !missionsVisible;
-        updateMissionVisibility();
-        missionToggle.blur();
-    };
-
+  missionToggle.onclick = () => {
+    missionsVisible = !missionsVisible;
     updateMissionVisibility();
+    missionToggle.blur();
+  };
 
-    renderTasks();
-
-    update();
-    
+  updateMissionVisibility();
+  renderTasks();
+  update();
 
   scene.events.on("update", update);
 
-  // ========================================
-  // CLEANUP
-  // ========================================
-
   scene.events.once("shutdown", () => {
-
     scene.events.off("update", update);
-
     hud.remove();
-
     mapOverlay?.remove();
-
     mapOverlay = null;
   });
 
   return {
     completeTask,
     setInteraction,
+    setSettingsHandler,
     toggleMap,
     closeMap,
     detectRoom,
-
     isMapOpen: () => Boolean(mapOverlay)
   };
 }
-

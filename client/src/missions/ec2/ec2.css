@@ -1,0 +1,1032 @@
+
+/* ========================================
+   SYSTEM BREACH — EC2 MISSION
+   ======================================== */
+
+.ec2-overlay {
+  --ec2-cyan: #35bbd4;
+  --ec2-green: #4ade80;
+  --ec2-yellow: #facc15;
+  --ec2-red: #f87171;
+  --ec2-text: #e9f8ff;
+  --ec2-muted: #91a9bf;
+
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: rgba(3, 9, 18, 0.85);
+
+  backdrop-filter: blur(10px);
+
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: var(--ec2-text);
+
+  box-sizing: border-box;
+}
+
+.ec2-overlay *,
+.ec2-overlay *::before,
+.ec2-overlay *::after {
+  box-sizing: border-box;
+}
+
+.ec2-overlay [hidden] {
+  display: none !important;
+}
+
+/* ========================================
+   MAIN MISSION PANEL
+   ======================================== */
+
+.ec2-panel {
+  position: relative;
+
+  width: min(960px, 95vw);
+  max-height: 94dvh;
+
+  overflow-y: auto;
+
+  padding: 28px;
+
+  background: linear-gradient(
+    145deg,
+    #142438,
+    #0c1727
+  );
+
+  border: 1px solid #42627d;
+  border-radius: 18px;
+
+  box-shadow:
+    0 20px 80px rgba(0, 0, 0, 0.6),
+    0 0 40px rgba(53, 187, 212, 0.08);
+
+  text-align: left;
+
+  animation: ec2PanelEntrance 0.3s ease-out;
+}
+
+@keyframes ec2PanelEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ========================================
+   HEADER
+   ======================================== */
+
+.ec2-header {
+  display: flex;
+  align-items: center;
+
+  gap: 16px;
+
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+
+  border-bottom: 1px solid #30465a;
+}
+
+.ec2-header-icon {
+  width: 58px;
+  height: 58px;
+
+  display: grid;
+  place-items: center;
+
+  flex-shrink: 0;
+
+  background: #173b4d;
+
+  border: 1px solid #35bbd466;
+  border-radius: 12px;
+
+  color: var(--ec2-cyan);
+
+  box-shadow: 0 0 18px #35bbd421;
+}
+
+.ec2-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.ec2-subtitle {
+  margin-bottom: 6px;
+
+  color: #7bc9e6;
+
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 3px;
+}
+
+.ec2-heading h2 {
+  margin: 0;
+
+  color: var(--ec2-text);
+
+  font-size: clamp(20px, 3vw, 30px);
+  font-weight: 800;
+  letter-spacing: 2px;
+  line-height: 1.2;
+}
+
+/* ========================================
+   CLOSE BUTTON
+   ======================================== */
+
+.ec2-close {
+  display: grid;
+  place-items: center;
+
+  width: 38px;
+  height: 38px;
+
+  flex-shrink: 0;
+
+  padding: 0;
+
+  background: #23374b;
+
+  border: 1px solid #42627d;
+  border-radius: 8px;
+
+  color: #b8cfdf;
+
+  font-family: inherit;
+  font-size: 18px;
+
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.ec2-close:hover:not(:disabled) {
+  background: #58303a;
+  border-color: #ef6262;
+  color: white;
+}
+
+/* ========================================
+   MISSION INSTRUCTIONS
+   ======================================== */
+
+.ec2-instructions {
+  display: flex;
+  align-items: center;
+
+  gap: 15px;
+
+  margin-bottom: 22px;
+  padding: 15px 18px;
+
+  background: rgba(250, 204, 21, 0.06);
+
+  border: 1px solid rgba(250, 204, 21, 0.2);
+  border-left: 3px solid var(--ec2-yellow);
+  border-radius: 7px;
+}
+
+.ec2-warning-icon {
+  display: grid;
+  place-items: center;
+
+  width: 34px;
+  height: 34px;
+
+  flex-shrink: 0;
+
+  background: rgba(250, 204, 21, 0.12);
+
+  border: 1px solid var(--ec2-yellow);
+  border-radius: 50%;
+
+  color: var(--ec2-yellow);
+
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.ec2-instructions strong {
+  display: block;
+
+  margin-bottom: 5px;
+
+  color: var(--ec2-yellow);
+
+  font-size: 11px;
+  letter-spacing: 1.7px;
+}
+
+.ec2-instructions p {
+  margin: 0;
+
+  color: #bacbd9;
+
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ========================================
+   OVERALL MISSION PROGRESS
+   ======================================== */
+
+.ec2-overall-progress {
+  margin-bottom: 24px;
+}
+
+.ec2-progress-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  margin-bottom: 10px;
+}
+
+.ec2-progress-heading > span {
+  color: #7bc9e6;
+
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.ec2-recovery-count {
+  color: var(--ec2-cyan);
+
+  font-size: 13px;
+  letter-spacing: 1px;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.ec2-progress-track {
+  width: 100%;
+  height: 9px;
+
+  overflow: hidden;
+
+  background: #081421;
+
+  border: 1px solid #344e65;
+  border-radius: 10px;
+}
+
+.ec2-progress-fill {
+  width: 0%;
+  height: 100%;
+
+  background: linear-gradient(
+    90deg,
+    #218ba5,
+    #35bbd4,
+    #a5efff
+  );
+
+  border-radius: inherit;
+
+  box-shadow: 0 0 10px #35bbd4;
+
+  transition: width 0.3s ease;
+}
+
+/* ========================================
+   SERVER GRID
+   ======================================== */
+
+.ec2-server-grid {
+  display: grid;
+
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  gap: 15px;
+}
+
+/* ========================================
+   SERVER CARD
+   ======================================== */
+
+.ec2-server-card {
+  --server-color: var(--ec2-red);
+
+  position: relative;
+
+  min-width: 0;
+
+  padding: 15px;
+
+  overflow: hidden;
+
+  background: linear-gradient(
+    145deg,
+    #1b3045,
+    #112133
+  );
+
+  border: 1px solid #344e65;
+  border-radius: 11px;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.ec2-server-card[data-status="offline"] {
+  --server-color: var(--ec2-red);
+}
+
+.ec2-server-card[data-status="booting"] {
+  --server-color: var(--ec2-yellow);
+
+  border-color: var(--ec2-yellow);
+
+  box-shadow:
+    0 0 18px rgba(250, 204, 21, 0.12),
+    inset 0 0 20px rgba(250, 204, 21, 0.03);
+}
+
+.ec2-server-card[data-status="running"] {
+  --server-color: var(--ec2-green);
+
+  background: linear-gradient(
+    145deg,
+    #163b38,
+    #10272b
+  );
+
+  border-color: #37885a;
+
+  box-shadow: 0 0 15px rgba(74, 222, 128, 0.09);
+}
+
+/* ========================================
+   SERVER CARD HEADER
+   ======================================== */
+
+.ec2-server-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 8px;
+}
+
+.ec2-server-name {
+  color: #dcebf7;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  overflow-wrap: anywhere;
+}
+
+.ec2-server-number {
+  color: #91a9bf;
+
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+/* ========================================
+   SERVER GRAPHICS
+   ======================================== */
+
+.ec2-server-visual {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  height: 120px;
+
+  margin: 8px 0;
+
+  background: radial-gradient(
+    ellipse,
+    #42627d20,
+    transparent 70%
+  );
+}
+
+.ec2-server-graphic {
+  width: 105px;
+  height: 110px;
+
+  overflow: visible;
+
+  filter: drop-shadow(
+    0 6px 7px rgba(0, 0, 0, 0.4)
+  );
+}
+
+/* Individual server lights */
+
+.ec2-server-light {
+  fill: var(--server-color);
+
+  filter: drop-shadow(
+    0 0 4px var(--server-color)
+  );
+}
+
+.ec2-server-vent {
+  fill: #42566a;
+
+  transition: fill 0.2s ease;
+}
+
+.ec2-server-card[data-status="booting"]
+.ec2-server-light {
+  animation: ec2BootLight 0.45s ease-in-out infinite;
+}
+
+.ec2-server-card[data-status="booting"]
+.ec2-server-vent {
+  animation: ec2BootVent 0.8s ease-in-out infinite;
+}
+
+.ec2-server-card[data-status="running"]
+.ec2-server-vent {
+  fill: var(--ec2-cyan);
+}
+
+@keyframes ec2BootLight {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes ec2BootVent {
+  0%, 100% {
+    fill: #42566a;
+  }
+
+  50% {
+    fill: #facc15;
+  }
+}
+
+/* ========================================
+   SERVER STATUS
+   ======================================== */
+
+.ec2-server-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  margin-bottom: 12px;
+
+  color: var(--server-color);
+
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.ec2-status-dot {
+  width: 7px;
+  height: 7px;
+
+  flex-shrink: 0;
+
+  background: var(--server-color);
+
+  border-radius: 50%;
+
+  box-shadow: 0 0 8px var(--server-color);
+}
+
+.ec2-server-card[data-status="booting"]
+.ec2-status-dot {
+  animation: ec2BootLight 0.5s infinite;
+}
+
+/* ========================================
+   INDIVIDUAL BOOT PROGRESS
+   ======================================== */
+
+.ec2-boot-progress {
+  width: 100%;
+  height: 6px;
+
+  overflow: hidden;
+
+  background: #091421;
+
+  border-radius: 10px;
+}
+
+.ec2-boot-progress-fill {
+  width: 0%;
+  height: 100%;
+
+  background: var(--server-color);
+
+  border-radius: inherit;
+
+  box-shadow: 0 0 7px var(--server-color);
+}
+
+.ec2-boot-percentage {
+  margin: 6px 0 12px;
+
+  color: #91a9bf;
+
+  font-size: 10px;
+  font-weight: 600;
+
+  font-variant-numeric: tabular-nums;
+
+  text-align: center;
+}
+
+/* ========================================
+   HOLD TO RESTART BUTTON
+   ======================================== */
+
+.ec2-restart-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  width: 100%;
+  min-height: 42px;
+
+  padding: 10px 8px;
+
+  background: linear-gradient(
+    135deg,
+    #1b5368,
+    #153748
+  );
+
+  border: 1px solid #35bbd4;
+  border-radius: 7px;
+
+  color: #b5e7f3;
+
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+
+  cursor: pointer;
+
+  user-select: none;
+  -webkit-user-select: none;
+
+  touch-action: none;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+}
+
+.ec2-restart-button svg {
+  flex-shrink: 0;
+}
+
+.ec2-restart-button:hover:not(:disabled) {
+  background: #237b90;
+
+  color: white;
+
+  box-shadow: 0 0 14px #35bbd444;
+}
+
+.ec2-restart-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Restart currently in progress */
+
+.ec2-server-card[data-status="booting"]
+.ec2-restart-button {
+  background: #423b20;
+
+  border-color: var(--ec2-yellow);
+
+  color: var(--ec2-yellow);
+
+  box-shadow: 0 0 12px #facc1522;
+
+  transform: scale(0.98);
+}
+
+/* Other unavailable buttons */
+
+.ec2-restart-button:disabled {
+  opacity: 0.4;
+
+  cursor: not-allowed;
+}
+
+/* Successfully restored server button */
+
+.ec2-server-card[data-status="running"]
+.ec2-restart-button {
+  background: #153b30;
+
+  border-color: #37885a;
+
+  color: var(--ec2-green);
+
+  opacity: 1;
+
+  cursor: default;
+}
+
+/* ========================================
+   MISSION FOOTER
+   ======================================== */
+
+.ec2-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 18px;
+
+  margin-top: 23px;
+  padding-top: 20px;
+
+  border-top: 1px solid #30465a;
+}
+
+.ec2-status-message {
+  flex: 1;
+
+  color: #91a9bf;
+
+  font-size: 12px;
+  line-height: 1.5;
+
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   CANCEL BUTTON
+   ======================================== */
+
+.ec2-cancel {
+  padding: 13px 18px;
+
+  background: #17293d;
+
+  border: 1px solid #49657e;
+  border-radius: 7px;
+
+  color: #b9ccdd;
+
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+
+  white-space: nowrap;
+
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.ec2-cancel:hover:not(:disabled) {
+  background: #482b35;
+
+  border-color: #ef6262;
+
+  color: #ffd0d0;
+}
+
+.ec2-cancel:disabled,
+.ec2-close:disabled {
+  opacity: 0.4;
+
+  cursor: not-allowed;
+}
+
+/* ========================================
+   SUCCESS SCREEN
+   ======================================== */
+
+.ec2-success-screen {
+  position: absolute;
+  inset: 0;
+
+  z-index: 20;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  padding: 30px;
+
+  background: rgba(7, 22, 27, 0.97);
+
+  border-radius: inherit;
+
+  text-align: center;
+
+  animation: ec2SuccessEntrance 0.3s ease-out;
+}
+
+.ec2-success-icon {
+  display: grid;
+  place-items: center;
+
+  width: 105px;
+  height: 105px;
+
+  margin-bottom: 28px;
+
+  background: rgba(74, 222, 128, 0.09);
+
+  border: 3px solid var(--ec2-green);
+  border-radius: 50%;
+
+  color: var(--ec2-green);
+
+  font-size: 60px;
+  font-weight: 800;
+
+  box-shadow:
+    0 0 35px rgba(74, 222, 128, 0.2),
+    inset 0 0 25px rgba(74, 222, 128, 0.08);
+
+  animation: ec2SuccessPulse 0.9s ease-in-out infinite;
+}
+
+.ec2-success-screen h2 {
+  margin: 0 0 14px;
+
+  color: var(--ec2-green);
+
+  font-size: clamp(25px, 5vw, 42px);
+  font-weight: 900;
+  letter-spacing: 3px;
+
+  text-shadow: 0 0 20px #4ade8044;
+}
+
+.ec2-success-screen p {
+  margin: 0;
+
+  color: #b9ddd2;
+
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.ec2-success-label {
+  margin-top: 25px;
+  padding: 10px 18px;
+
+  background: #153b30;
+
+  border: 1px solid #37885a;
+  border-radius: 6px;
+
+  color: var(--ec2-green);
+
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+@keyframes ec2SuccessEntrance {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ec2SuccessPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+/* ========================================
+   KEYBOARD ACCESSIBILITY
+   ======================================== */
+
+.ec2-overlay button:focus-visible {
+  outline: 2px solid #a5efff;
+
+  outline-offset: 4px;
+}
+
+/* ========================================
+   CUSTOM SCROLLBAR
+   ======================================== */
+
+.ec2-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ec2-panel::-webkit-scrollbar-track {
+  background: #0c1727;
+}
+
+.ec2-panel::-webkit-scrollbar-thumb {
+  background: #42627d;
+
+  border-radius: 10px;
+}
+
+/* ========================================
+   SHORT LAPTOP SCREENS
+   ======================================== */
+
+@media (max-height: 850px) {
+
+  .ec2-panel {
+    padding: 20px;
+  }
+
+  .ec2-header {
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+
+  .ec2-header-icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .ec2-instructions {
+    padding: 10px 14px;
+    margin-bottom: 15px;
+  }
+
+  .ec2-overall-progress {
+    margin-bottom: 15px;
+  }
+
+  .ec2-server-grid {
+    gap: 12px;
+  }
+
+  .ec2-server-card {
+    padding: 11px;
+  }
+
+  .ec2-server-visual {
+    height: 85px;
+
+    margin: 5px 0;
+  }
+
+  .ec2-server-graphic {
+    width: 75px;
+    height: 80px;
+  }
+
+  .ec2-server-status {
+    margin-bottom: 8px;
+  }
+
+  .ec2-boot-percentage {
+    margin-bottom: 8px;
+  }
+
+  .ec2-restart-button {
+    min-height: 36px;
+
+    padding: 8px 5px;
+  }
+
+  .ec2-footer {
+    margin-top: 15px;
+    padding-top: 14px;
+  }
+}
+
+/* ========================================
+   SMALLER SCREEN WIDTH
+   ======================================== */
+
+@media (max-width: 700px) {
+
+  .ec2-overlay {
+    padding: 12px;
+  }
+
+  .ec2-panel {
+    width: 100%;
+
+    padding: 16px;
+  }
+
+  .ec2-server-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ec2-heading h2 {
+    font-size: 20px;
+  }
+
+  .ec2-subtitle {
+    font-size: 8px;
+    letter-spacing: 1.5px;
+  }
+
+  .ec2-server-name {
+    font-size: 11px;
+  }
+
+  .ec2-restart-button {
+    font-size: 9px;
+    letter-spacing: 0.5px;
+  }
+
+  .ec2-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ec2-cancel {
+    width: 100%;
+  }
+}
+
+/* ========================================
+   VERY NARROW SCREENS
+   ======================================== */
+
+@media (max-width: 360px) {
+
+  .ec2-server-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ec2-header-icon {
+    display: none;
+  }
+
+  .ec2-progress-heading {
+    flex-wrap: wrap;
+  }
+}
+
+/* ========================================
+   ANIMATION PREFERENCES
+   ======================================== */
+
+.disable-menu-animations .ec2-overlay *,
+.disable-menu-animations .ec2-overlay *::before,
+.disable-menu-animations .ec2-overlay *::after {
+  animation: none !important;
+
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .ec2-overlay *,
+  .ec2-overlay *::before,
+  .ec2-overlay *::after {
+    animation: none !important;
+
+    transition: none !important;
+  }
+}

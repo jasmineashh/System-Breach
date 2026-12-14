@@ -1,0 +1,476 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+
+  <title>System Breach — Mission Preview</title>
+
+  <style>
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+
+      min-height: 100vh;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      padding: 24px;
+
+      background: radial-gradient(
+        ellipse at center,
+        #19364e,
+        #060b16 75%
+      );
+
+      color: #e9f8ff;
+
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    .preview-panel {
+      width: min(550px, 100%);
+
+      padding: 36px;
+
+      background: #142438;
+
+      border: 1px solid #42627d;
+      border-radius: 18px;
+
+      text-align: center;
+
+      box-shadow: 0 20px 60px #0006;
+    }
+
+    .preview-tag {
+      display: inline-block;
+
+      padding: 7px 12px;
+
+      border: 1px solid #35bbd4;
+      border-radius: 5px;
+
+      color: #35bbd4;
+
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+
+    h1 {
+      margin: 24px 0 8px;
+
+      font-size: 38px;
+      font-weight: 900;
+    }
+
+    h1 span {
+      color: #35bbd4;
+    }
+
+    .subtitle {
+      color: #91a9bf;
+
+      font-size: 12px;
+      letter-spacing: 3px;
+    }
+
+    .mission-description {
+      margin: 25px 0;
+
+      color: #bacbd9;
+
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .preview-button {
+      width: 100%;
+
+      padding: 16px;
+
+      background: linear-gradient(
+        135deg,
+        #1b6075,
+        #153748
+      );
+
+      border: 1px solid #35bbd4;
+      border-radius: 8px;
+
+      color: #ffffff;
+
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 1px;
+
+      cursor: pointer;
+    }
+
+    .preview-button:hover:not(:disabled) {
+      background: #237b90;
+
+      box-shadow: 0 0 20px #35bbd444;
+    }
+
+    .preview-button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .preview-status {
+      margin-top: 20px;
+
+      padding: 14px;
+
+      background: #0c1727;
+
+      border: 1px solid #344e65;
+      border-radius: 7px;
+
+      color: #91a9bf;
+
+      font-size: 13px;
+    }
+
+    .preview-options {
+      display: flex;
+      align-items: center;
+
+      gap: 10px;
+
+      margin-bottom: 18px;
+
+      color: #91a9bf;
+
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .preview-options input {
+      accent-color: #35bbd4;
+    }
+
+    .preview-button:focus-visible,
+    .preview-options input:focus-visible {
+      outline: 2px solid #a5efff;
+      outline-offset: 4px;
+    }
+
+    .preview-note {
+      margin-top: 20px;
+
+      color: #71899c;
+
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <main class="preview-panel">
+
+    <div class="preview-tag">
+      DEVELOPMENT PREVIEW
+    </div>
+
+    <h1>
+      SYSTEM <span>BREACH</span>
+    </h1>
+
+    <div class="subtitle">
+      CLOUD STATION 01
+    </div>
+
+    <p class="mission-description">
+
+      EC2 Server Recovery
+
+      <br />
+
+      Restore six offline cloud instances
+      to recover the station's computing capacity.
+
+    </p>
+
+    <label class="preview-options">
+
+      <input
+        type="checkbox"
+        id="simulate-failure"
+      />
+
+      Simulate a validation failure on the first submission
+
+    </label>
+
+    <button
+      type="button"
+      id="open-ec2"
+      class="preview-button"
+    >
+      LAUNCH EC2 MISSION
+    </button>
+
+    <div
+      id="preview-status"
+      class="preview-status"
+      role="status"
+      aria-live="polite"
+    >
+      Ready to test
+    </div>
+
+    <p class="preview-note">
+
+      Isolated development environment.
+
+      <br />
+
+      No real AWS operations or multiplayer
+      task completion.
+
+    </p>
+
+  </main>
+
+  <div id="mission-container"></div>
+
+  <script type="module">
+
+    import {
+      createMission
+    } from "./src/missions/ec2/ec2.js";
+
+    import {
+      createPreviewChallenge,
+      validatePreviewResponse
+    } from "./src/missions/ec2/ec2Logic.js";
+
+    const container = document.getElementById(
+      "mission-container"
+    );
+
+    const launchButton = document.getElementById(
+      "open-ec2"
+    );
+
+    const status = document.getElementById(
+      "preview-status"
+    );
+
+    const failureCheckbox = document.getElementById(
+      "simulate-failure"
+    );
+
+    let activeMission = null;
+
+    // ========================================
+    // UPDATE PREVIEW STATUS
+    // ========================================
+
+    function setStatus(message, color = "#91a9bf") {
+
+      status.textContent = message;
+
+      status.style.color = color;
+
+    }
+
+    // ========================================
+    // OBSERVE MISSION CLEANUP
+    // ========================================
+
+    const observer = new MutationObserver(() => {
+
+      if (
+        activeMission &&
+        !container.querySelector(".ec2-overlay")
+      ) {
+
+        activeMission = null;
+
+        launchButton.disabled = false;
+
+        failureCheckbox.disabled = false;
+
+        launchButton.focus();
+
+      }
+
+    });
+
+    observer.observe(container, {
+      childList: true
+    });
+
+    // ========================================
+    // LAUNCH EC2 MISSION
+    // ========================================
+
+    function launchMission() {
+
+      if (activeMission) return;
+
+      const challenge = createPreviewChallenge();
+
+      let failNextSubmission =
+        failureCheckbox.checked;
+
+      launchButton.disabled = true;
+
+      failureCheckbox.disabled = true;
+
+      setStatus(
+        "EC2 mission in progress...",
+        "#35bbd4"
+      );
+
+      try {
+
+        activeMission = createMission({
+
+          container,
+
+          challenge,
+
+          // ====================================
+          // DEVELOPMENT-ONLY VALIDATION
+          // ====================================
+
+          onSubmit: async submission => {
+
+            console.log(
+              "EC2 mission submission:",
+              submission
+            );
+
+            if (failNextSubmission) {
+
+              failNextSubmission = false;
+
+              setStatus(
+                "Simulated failure — retry required",
+                "#f87171"
+              );
+
+              return {
+                success: false,
+                message: "Simulated validation failure. Restore the servers again."
+              };
+
+            }
+
+            const valid = validatePreviewResponse(
+              challenge,
+              submission
+            );
+
+            if (valid) {
+
+              setStatus(
+                "EC2 mission completed successfully!",
+                "#4ade80"
+              );
+
+              return {
+                success: true
+              };
+
+            }
+
+            setStatus(
+              "Mission validation failed",
+              "#f87171"
+            );
+
+            return {
+              success: false,
+              message: "Invalid recovery response."
+            };
+
+          },
+
+          // ====================================
+          // MISSION CANCELLATION
+          // ====================================
+
+          onCancel: details => {
+
+            console.log(
+              "EC2 mission cancelled:",
+              details
+            );
+
+            setStatus(
+              "Mission cancelled. No progress awarded.",
+              "#facc15"
+            );
+
+          }
+
+        });
+
+      } catch (error) {
+
+        console.error(error);
+
+        container.replaceChildren();
+
+        activeMission = null;
+
+        launchButton.disabled = false;
+
+        failureCheckbox.disabled = false;
+
+        setStatus(
+          "Unable to open mission: " + error.message,
+          "#f87171"
+        );
+
+      }
+
+    }
+
+    launchButton.addEventListener(
+      "click",
+      launchMission
+    );
+
+    // ========================================
+    // CLEANUP
+    // ========================================
+
+    window.addEventListener("pagehide", () => {
+
+      activeMission?.destroy();
+
+      activeMission = null;
+
+      observer.disconnect();
+
+    });
+
+  </script>
+
+</body>
+
+</html>
