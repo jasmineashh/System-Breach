@@ -14,7 +14,8 @@ export const FILES = [
   { id: "f6", name: "training-demo.mov", category: "Videos" }
 ];
 
-const IDS = ["network", "database", "security", "storage"];
+export const BREAKERS = ["Reactor link", "Relay control", "Station grid"];
+const IDS = ["network", "database", "security", "storage", "power"];
 export function shuffle(values, rng = Math.random) {
   const copy = [...values];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -29,6 +30,7 @@ export function createChallenge(missionId, rng = Math.random, challengeId = glob
   if (missionId === "network") return { ...base, left: shuffle(CABLES.map(c => c.id), rng), right: shuffle(CABLES.map(c => c.id), rng) };
   if (missionId === "database") return { ...base, sequence: Array.from({ length: 5 }, () => Math.floor(rng() * 4)) };
   if (missionId === "security") return { ...base, code: Array.from({ length: 4 }, () => Math.floor(rng() * 10)).join("") };
+  if (missionId === "power") return { ...base, breakers: shuffle(BREAKERS, rng) };
   return { ...base, files: shuffle(FILES.map(({ id, name }) => ({ id, name })), rng) };
 }
 export function validateResponse(challenge, response) {
@@ -44,6 +46,8 @@ export function validateResponse(challenge, response) {
       return Array.isArray(a) && a.length === challenge.sequence.length && a.every((v, i) => v === challenge.sequence[i]);
     case "security":
       return typeof a === "string" && /^\d{4}$/.test(a) && a === challenge.code;
+    case "power":
+      return Array.isArray(a) && a.length === BREAKERS.length && new Set(a).size === BREAKERS.length && a.every(id => challenge.breakers.includes(id) && BREAKERS.includes(id));
     case "storage":
       return Array.isArray(a) && a.length === FILES.length &&
         new Set(a.map(p => p?.[0])).size === FILES.length &&

@@ -26,11 +26,6 @@ export function createHUD(scene) {
       id: "storage",
       name: "Storage: Organize S3 files",
       completed: false
-    },
-    {
-      id: "power",
-      name: "Power: Restore systems",
-      completed: false
     }
   ];
 
@@ -532,7 +527,10 @@ export function createHUD(scene) {
             font-size: 12px;
             color: #91a9bf;
           ">
-            Meeting Hub: Emergency meeting
+            <div id="hud-power-state">Power: ONLINE</div>
+            <div style="margin-top:6px">Meeting Hub: Emergency meeting</div>
+            <div id="hud-practice-role" style="margin-top:7px;color:#75dce0" hidden></div>
+            <div id="hud-vent-hint" style="margin-top:5px;color:#a9dbc9" hidden></div>
           </div>
         </div>
       </div>
@@ -714,6 +712,7 @@ export function createHUD(scene) {
   }
 
   function toggleMap() {
+    if (scene.ventPractice?.isBusy()) return;
     if (mapOverlay) {
       closeMap();
       return;
@@ -804,6 +803,19 @@ export function createHUD(scene) {
   function update() {
     hud.querySelector("#hud-room-name").textContent = detectRoom();
     updateMapMarker();
+    const power = hud.querySelector("#hud-power-state");
+    const offline=scene.vision?.isSabotaged() ?? false;
+    const powerText=offline ? "Power: OFFLINE — repair at station" : "Power: ONLINE";
+    if(power.textContent!==powerText) power.textContent=powerText;
+    power.style.color=offline ? "#ff9e91" : "#8fdac5";
+    const role=hud.querySelector("#hud-practice-role"),hint=hud.querySelector("#hud-vent-hint");
+    role.hidden=hint.hidden=!import.meta.env.DEV;
+    if(import.meta.env.DEV){
+      const roleText="Practice: "+(scene.practiceRole==="rogue"?"Rogue Agent":"Engineer")+" | G role · L outage";
+      if(role.textContent!==roleText)role.textContent=roleText;
+      const hintText=scene.practiceVentHint || "";
+      if(hint.textContent!==hintText)hint.textContent=hintText;
+    }
   }
 
   const missionToggle = hud.querySelector("#hud-mission-toggle");

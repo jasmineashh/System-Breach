@@ -5,7 +5,8 @@ const INFO = {
   network: ["Network Center", "Repair network links", "Drag a source cable to the matching destination port. You can also select both ports."],
   database: ["Database Room", "Restore database access", "Watch the five flashing signals, then repeat their exact order."],
   security: ["Security Room", "Verify access code", "Memorize the fictional four-digit code, then enter it using the keypad."],
-  storage: ["Storage Room", "Organize S3 files", "Select each file and route it to the correct storage category."]
+  storage: ["Storage Room", "Organize S3 files", "Select each file and route it to the correct storage category."],
+  power: ["Power Station", "Restore station power", "Reset every isolated circuit breaker to restore the station lights."]
 };
 
 export function createCloudMission({ container, challenge, onSubmit, onCancel }) {
@@ -21,6 +22,7 @@ export function createCloudMission({ container, challenge, onSubmit, onCancel })
   $("small").textContent = "CLOUD STATION 01 / " + info[0].toUpperCase();
   $("h2").textContent = info[1];
   $(".cloud-task-help").textContent = info[2];
+  wrap.dataset.mission = missionId;
   container.append(wrap);
   const timers = new Set();
   const cleanup = [];
@@ -203,7 +205,10 @@ export function createCloudMission({ container, challenge, onSubmit, onCancel })
   function database() {
     const labels = ["▲", "●", "◆", "■"];
     let answer = [], watching = false;
-    const grid = box("cloud-grid two");
+    const console = box("cloud-equipment cloud-db-console");
+    const rail = box("cloud-equipment-rail", console);
+    rail.textContent = "RDS MEMORY CONTROLLER";
+    const grid = box("cloud-grid two cloud-memory-grid",console);
     const pads = labels.map((l,i) => button(l, () => {
       if (watching || done || submitting) return;
       answer.push(i); progress(answer.length, 5);
@@ -214,8 +219,16 @@ export function createCloudMission({ container, challenge, onSubmit, onCancel })
       status.textContent = answer.length + " of 5 signals confirmed.";
       if (answer.length === 5) finish([...answer]);
     }, grid));
-    pads.forEach((b,i) => { b.classList.add("cloud-pad"); b.style.setProperty("--cable", CABLES[i].color); b.setAttribute("aria-label", "Signal " + labels[i]); });
-    const replay = button("Replay sequence", () => show());
+    pads.forEach((b,i) => {
+      b.classList.add("cloud-pad","cloud-memory-module");
+      b.style.setProperty("--cable", CABLES[i].color);
+      b.setAttribute("aria-label", "Signal " + labels[i]);
+      b.replaceChildren();
+      const led=box("cloud-memory-led",b);led.textContent=labels[i];
+      const name=box("cloud-memory-label",b);name.textContent="BANK "+String(i+1).padStart(2,"0");
+      const pins=box("cloud-memory-pins",b);pins.setAttribute("aria-hidden","true");
+    });
+    const replay = button("Replay signal", () => show(), console);
     function show() {
       clearTimers(); answer = []; progress(0,5); watching = true;
       replay.disabled = true; pads.forEach(b => { b.disabled = true; b.classList.remove("flash"); });
@@ -233,9 +246,11 @@ export function createCloudMission({ container, challenge, onSubmit, onCancel })
   }
   function security() {
     let digits = "", watching = false;
-    const display = box("cloud-code");
-    const keypad = box("cloud-grid three");
-    const keys = Array.from({length:10}, (_,i) => button(String(i), () => {
+    const device=box("cloud-equipment cloud-access-terminal");
+    const rail=box("cloud-equipment-rail",device);rail.textContent="IDENTITY VERIFICATION TERMINAL";
+    const display = box("cloud-code cloud-terminal-screen",device);
+    const keypad = box("cloud-grid three cloud-terminal-keypad",device);
+    const keys = [1,2,3,4,5,6,7,8,9,0].map(i => button(String(i), () => {
       if (watching || digits.length >= 4 || submitting) return;
       digits += String(i); render();
     }, keypad));
@@ -246,7 +261,7 @@ export function createCloudMission({ container, challenge, onSubmit, onCancel })
       if (digits !== challenge.code) { show(); status.textContent = "Incorrect. Memorize the code again."; return; }
       finish(digits);
     }, keypad);
-    const replay = button("Show code again", () => show());
+    const replay = button("Request new display", () => show(),device);
     function render() {
       display.textContent = watching ? challenge.code : digits.padEnd(4, "–");
       progress(digits.length,4);
@@ -264,28 +279,77 @@ export function createCloudMission({ container, challenge, onSubmit, onCancel })
   function storage() {
     const answers = [];
     let selected = null;
-    const layout = box("cloud-grid two");
-    const files = box("cloud-stack",layout);
-    const cats = box("cloud-stack",layout);
+    const layout = box("cloud-grid two cloud-storage-console");
+    const files = box("cloud-stack cloud-file-tray",layout);
+    const cats = box("cloud-stack cloud-bucket-tray",layout);
+    const fileHeader=box("cloud-equipment-rail",files);fileHeader.textContent="INCOMING FILES";
+    const destHeader=box("cloud-equipment-rail",cats);destHeader.textContent="S3 BUCKETS";
     const fileBtns = new Map();
-    for (const f of challenge.files) fileBtns.set(f.id, button(f.name, () => {
-      selected = f.id;
-      for (const [id,b] of fileBtns) b.classList.toggle("selected", id === selected);
-      status.textContent = "Choose a destination for " + f.name;
-    }, files));
-    CATEGORIES.forEach(category => button(category, () => {
+    const bucketCounts=new Map();
+    for (const f of challenge.files) {
+      const b=button(f.name,()=>{
+        selected=f.id;
+        for(const [id,b] of fileBtns)b.classList.toggle("selected",id===selected);
+        status.textContent="Choose a bucket for "+f.name;
+      },files);
+      b.classList.add("cloud-file-card");b.replaceChildren();
+      const icon=box("cloud-file-icon",b);icon.textContent=f.name.split(".").at(-1).toUpperCase();
+      const name=box("cloud-file-name",b);name.textContent=f.name;
+      fileBtns.set(f.id,b);
+    }
+    CATEGORIES.forEach(category => {
+      const target=button(category, () => {
       if (!selected) { status.textContent = "Select a file first."; return; }
       if (!FILES.some(f => f.id === selected && f.category === category)) {
         status.textContent = "Incorrect file category. Try again."; return;
       }
       answers.push([selected,category]);
-      const b = fileBtns.get(selected); b.disabled = true; b.classList.remove("selected"); b.textContent += " ✓";
-      selected = null; progress(answers.length,6);
-      status.textContent = answers.length + " of 6 files sorted.";
-      if (answers.length === 6) finish([...answers]);
-    }, cats));
+      const b=fileBtns.get(selected);b.disabled=true;b.classList.remove("selected");b.classList.add("cloud-file-sorted");
+      b.querySelector(".cloud-file-name").textContent+=" ✓";
+      bucketCounts.get(category).textContent=answers.filter(p=>p[1]===category).length+" FILES";
+      selected=null;progress(answers.length,6);
+      status.textContent=answers.length+" of 6 files sorted.";
+      if(answers.length===6)finish([...answers]);
+      },cats);
+      target.classList.add("cloud-bucket");target.replaceChildren();
+      const bin=box("cloud-bucket-art",target);bin.setAttribute("aria-hidden","true");
+      const name=box("cloud-bucket-name",target);name.textContent=category;
+      const count=box("cloud-bucket-count",target);count.textContent="0 FILES";
+      bucketCounts.set(category,count);
+    });
     status.textContent = "0 of 6 files sorted.";
   }
+  function power() {
+    const activated=[];
+    const cabinet=box("cloud-equipment cloud-breaker-cabinet");
+    const rail=box("cloud-equipment-rail",cabinet);rail.textContent="AUXILIARY DISTRIBUTION PANEL";
+    const circuits=box("cloud-breaker-grid",cabinet);
+    for(const [i,id] of challenge.breakers.entries()){
+      const b=button(id+" • OFFLINE",()=>{
+        if(activated.includes(id)||done||submitting)return;
+        activated.push(id);
+        b.classList.add("cloud-breaker-online");
+        b.querySelector(".cloud-breaker-status").textContent="ONLINE";
+        b.setAttribute("aria-label",id+" restored");
+        b.disabled=true;
+        progress(activated.length,challenge.breakers.length);
+        status.textContent=activated.length+" of "+challenge.breakers.length+" circuits restored.";
+        if(activated.length===challenge.breakers.length)finish([...activated]);
+      },circuits);
+      b.classList.add("cloud-breaker-device");b.replaceChildren();
+      b.setAttribute("aria-label",id+" — switch on");
+      const code=box("cloud-breaker-id",b);code.textContent="CB "+String(i+1).padStart(2,"0");
+      const light=box("cloud-breaker-light",b);light.setAttribute("aria-hidden","true");
+      const track=box("cloud-breaker-track",b);
+      const on=box("cloud-switch-on",track);on.textContent="I";
+      const lever=box("cloud-switch-lever",track);lever.setAttribute("aria-hidden","true");
+      const off=box("cloud-switch-off",track);off.textContent="O";
+      const name=box("cloud-breaker-name",b);name.textContent=id;
+      const state=box("cloud-breaker-status",b);state.textContent="OFFLINE";
+    }
+    status.textContent="Station outage detected. Switch all three breakers ON.";
+  }
+
   function cancel() {
     if (done || dead) return;
     destroy(); onCancel?.();
@@ -310,7 +374,7 @@ export function createCloudMission({ container, challenge, onSubmit, onCancel })
   $(".cloud-close").onclick = cancel;
   $(".cloud-cancel").onclick = cancel;
   document.addEventListener("keydown",onKey,true);
-  ({network,database,security,storage})[missionId]();
+  ({network,database,security,storage,power})[missionId]();
   $(".cloud-close").focus();
   return { destroy };
 }

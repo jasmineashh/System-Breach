@@ -37,3 +37,71 @@
 .cloud-wire-right .cloud-wire-socket{left:-10px}
 .cloud-wire-terminal.linked .cloud-wire-socket{background:var(--wire-color)}
 @media(max-width:480px){.cloud-wire-board{column-gap:45px;padding:12px 8px}.cloud-task-panel .cloud-wire-terminal{padding:6px 10px}.cloud-wire-name{font-size:10px}.cloud-wire-symbol{font-size:15px}}
+
+.cloud-task-panel button.cloud-breaker{min-height:58px;border-left:8px solid #f47777;text-align:left;background:#402a35;padding:12px 18px}
+.cloud-task-panel button.cloud-breaker-online{opacity:1;border-left-color:#6ee7ba;background:#1c3a37;color:#9bf7d8}
+
+/* Diegetic station equipment — original visual treatments, shared mission logic. */
+.cloud-equipment{background:linear-gradient(155deg,#263d4c,#0c1722 65%);border:2px solid #536b78;border-radius:15px;padding:16px;box-shadow:inset 0 0 0 5px #101e29,0 6px 20px #0005;display:grid;gap:14px}
+.cloud-equipment-rail{font-size:11px!important;letter-spacing:.13em;color:#a5c1cc;background:#0b1520;border:1px solid #405965;padding:7px 10px;border-radius:5px;font-weight:800;text-align:center}
+.cloud-memory-grid{padding:6px;gap:14px}
+.cloud-task-panel button.cloud-memory-module{position:relative;min-height:86px;opacity:1;background:linear-gradient(145deg,#24443e,#102520);border:1px solid #789d91;border-radius:6px;color:#c2e3cf;display:grid;grid-template-columns:40px 1fr;align-items:center;gap:8px;padding:12px 14px 18px;box-shadow:inset 0 0 0 3px #142f29}
+.cloud-memory-led{display:grid;place-items:center;border-radius:5px;min-height:38px;background:#111f25;color:var(--cable);border:2px solid #39544f;font-size:22px}
+.cloud-memory-label{font-size:12px;letter-spacing:.05em;text-align:left}
+.cloud-memory-pins{position:absolute;bottom:4px;left:12px;right:12px;height:6px;border-radius:1px;background:repeating-linear-gradient(90deg,#bf9b50 0 5px,transparent 5px 8px)}
+.cloud-task-panel .cloud-memory-module.flash{background:var(--cable);color:#12252c;box-shadow:0 0 20px var(--cable)}
+.cloud-memory-module.flash .cloud-memory-led{background:#e3f5ef}
+.cloud-access-terminal{max-width:410px;width:100%;justify-self:center;box-sizing:border-box;background:linear-gradient(145deg,#394652,#15232f);border-color:#6b7b84}
+.cloud-terminal-screen{font:700 36px/1.2 monospace!important;text-shadow:0 0 10px #68dfc8;box-shadow:inset 0 0 14px #000;border:5px solid #111a20;letter-spacing:.22em;padding:18px 6px}
+.cloud-terminal-keypad{gap:7px}
+.cloud-task-panel .cloud-terminal-keypad button{background:linear-gradient(#394c59,#1e2933);border:1px solid #637483;box-shadow:0 3px 0 #101a24;min-height:44px;font-family:monospace;font-size:18px;border-radius:5px}
+.cloud-task-panel .cloud-terminal-keypad button:active{transform:translateY(2px);box-shadow:none}
+.cloud-task-panel .cloud-terminal-keypad button:last-child{color:#9df4d5;border-color:#4baf95;font-size:14px;background:#23483f}
+.cloud-storage-console{gap:14px;align-items:stretch}
+.cloud-file-tray,.cloud-bucket-tray{background:#0d1d2b;border:1px solid #456778;border-radius:12px;padding:9px;gap:7px}
+.cloud-task-panel button.cloud-file-card{display:flex;align-items:center;gap:8px;text-align:left;min-height:46px;padding:7px;background:linear-gradient(#2b475a,#192e3e)}
+.cloud-file-icon{width:32px;min-width:32px;height:34px;display:grid;place-items:center;color:#143146;background:#b6dded;clip-path:polygon(0 0,70% 0,100% 28%,100% 100%,0 100%);font:800 9px monospace;padding-top:3px}
+.cloud-file-name{font-size:12px;overflow-wrap:anywhere}
+.cloud-task-panel button.cloud-file-sorted{opacity:.65;border-color:#58b698}
+.cloud-task-panel button.cloud-bucket{min-height:86px;display:grid;grid-template-columns:40px 1fr;grid-template-rows:1fr 1fr;align-items:center;column-gap:8px;text-align:left;background:linear-gradient(120deg,#304654,#162b3b)}
+.cloud-bucket-art{grid-row:span 2;width:38px;height:40px;background:linear-gradient(90deg,#417684,#96c3c5 45%,#315865);border-radius:45% 45% 32% 32% / 14% 14% 10% 10%;border:1px solid #9bc6c7;box-shadow:inset 0 8px 0 #264e59,inset 0 -5px 0 #456e76}
+.cloud-bucket-name{align-self:end;font-size:14px}.cloud-bucket-count{align-self:start;font:700 10px monospace;letter-spacing:.09em;color:#73dec5}
+.cloud-breaker-cabinet{border-color:#75838c;background:linear-gradient(140deg,#5c6670,#293944 40%,#1b242c)}
+.cloud-breaker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cloud-task-panel button.cloud-breaker-device{position:relative;opacity:1;display:grid;justify-items:center;gap:8px;padding:12px 7px;background:linear-gradient(140deg,#3d4d57,#1a252e);border:2px solid #77848d;box-shadow:inset 0 0 0 3px #27343c,0 3px 6px #0005;border-radius:8px;min-width:0}
+.cloud-breaker-id{font:800 10px monospace;letter-spacing:.12em}
+.cloud-breaker-light{width:12px;height:12px;border-radius:50%;background:#f16f78;box-shadow:0 0 10px #f16f78}
+.cloud-breaker-track{position:relative;width:46px;height:92px;background:#0b1117;border:3px solid #7c8990;border-radius:6px;box-shadow:inset 0 3px 5px #000;overflow:hidden}
+.cloud-switch-on,.cloud-switch-off{position:absolute;width:100%;left:0;text-align:center;font:800 11px monospace;color:#9eafb6}
+.cloud-switch-on{top:5px}.cloud-switch-off{bottom:5px}
+.cloud-switch-lever{position:absolute;left:5px;right:5px;top:48px;height:24px;background:linear-gradient(#c5cdd1,#7e898e 45%,#4c585e);border:1px solid #d3dce0;border-radius:3px;box-shadow:0 5px 6px #0009;transition:top .18s}
+.cloud-switch-lever:before{content:"";position:absolute;left:3px;right:3px;top:8px;height:7px;background:repeating-linear-gradient(#56636b 0 1px,#9fa8ad 1px 3px)}
+.cloud-breaker-name{font-size:12px;line-height:1.25;text-align:center}
+.cloud-breaker-status{font:800 10px monospace;color:#fca7aa}
+.cloud-task-panel button.cloud-breaker-device.cloud-breaker-online{background:linear-gradient(#32504a,#1d332e);border-color:#65b2a0}
+.cloud-breaker-online .cloud-switch-lever{top:12px}
+.cloud-breaker-online .cloud-breaker-light{background:#73f1b2;box-shadow:0 0 12px #73f1b2}
+.cloud-breaker-online .cloud-breaker-status{color:#83e6c0}
+.cloud-wire-board{box-shadow:inset 0 0 0 5px #091622,inset 0 0 0 6px #3d5260;background:repeating-linear-gradient(0deg,transparent 0 23px,#758c9a0b 23px 24px),linear-gradient(145deg,#152c3e,#0c1925)}
+@media(max-width:480px){.cloud-equipment{padding:12px}.cloud-breaker-grid{gap:6px}.cloud-breaker-name{font-size:10px}.cloud-storage-console{gap:6px}.cloud-file-tray,.cloud-bucket-tray{padding:5px}.cloud-file-name{font-size:11px}.cloud-file-icon{width:26px;min-width:26px;height:29px}}
+
+.vent-control-panel{position:fixed;z-index:10000;bottom:clamp(18px,8vh,80px);left:50%;transform:translateX(-50%);width:min(430px,92vw);padding:16px;box-sizing:border-box;border:1px solid #74d6bc;background:linear-gradient(145deg,#203d47,#0b1e2a);border-radius:14px;color:#e4f7f5;font:14px system-ui;box-shadow:0 10px 45px #000a}
+.vent-control-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font:700 11px monospace;letter-spacing:.08em}
+.vent-indicator{color:#8ff3b9}.vent-elapsed{color:#b0c7cf}
+.vent-location{display:block;font-size:21px;margin-top:8px}
+.vent-control-panel p{color:#cadce3;margin:7px 0 12px;font-size:13px}
+.vent-controls{display:flex;gap:8px}
+.vent-control-panel button{flex:1;min-height:40px;background:#284b56;border:1px solid #75acac;border-radius:7px;color:#e7fffa;font:700 13px system-ui;padding:7px;cursor:pointer}
+.vent-control-panel button.vent-exit{background:#255c4e;border-color:#78cbaa}
+.vent-control-panel button:disabled{opacity:.45;cursor:default}
+
+.vent-indicator.vent-exposed{color:#ff968d}.vent-indicator.vent-exposed:before{content:"⚠ ";}
+
+/* Slim top-center vent toolbar: no full-size card covering the hatch. */
+.vent-control-panel{top:12px;bottom:auto;left:50%;width:auto;max-width:58vw;padding:7px 10px;display:flex;align-items:center;gap:12px;border-radius:10px;background:#102633eb;font-size:12px}
+.vent-control-info{display:grid;gap:4px;white-space:nowrap}
+.vent-control-panel .vent-location{margin:0;font-size:12px;line-height:1.1;letter-spacing:.04em}
+.vent-control-panel .vent-control-top{display:flex;justify-content:flex-start;gap:6px;font-size:10px;line-height:1.1;letter-spacing:0}
+.vent-control-panel .vent-controls{gap:6px;flex:none}
+.vent-control-panel button{min-height:30px;padding:5px 8px;font-size:11px;line-height:1;white-space:nowrap}
+@media(max-width:750px){.vent-control-panel{top:65px;max-width:95vw;gap:6px}.vent-control-panel .vent-control-top{font-size:9px}.vent-control-panel button{font-size:10px;padding:5px 6px}}

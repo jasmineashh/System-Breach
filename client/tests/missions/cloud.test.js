@@ -17,3 +17,8 @@ test("security preserves leading zero",()=>{const c=createChallenge("security",(
 test("storage rejects duplicate files",()=>{const c=make("storage");const a=good(c);a[0]=a[1];assert.equal(validateResponse(c,respond(c,a)),false)});
 test("storage rejects wrong category",()=>{const c=make("storage");const a=good(c);a[0][1]="Videos";assert.equal(validateResponse(c,respond(c,a)),false)});
 test("unknown mission rejected",()=>assert.throws(()=>make("unknown")));
+
+test("power accepts all three distinct breakers",()=>{const c=make("power");assert.equal(validateResponse(c,respond(c,[...c.breakers])),true)});
+test("power rejects incomplete repair",()=>{const c=make("power");assert.equal(validateResponse(c,respond(c,c.breakers.slice(0,2))),false)});
+test("power rejects duplicate breaker",()=>{const c=make("power");assert.equal(validateResponse(c,respond(c,[c.breakers[0],c.breakers[0],c.breakers[1]])),false)});
+test("power rejects wrong challenge",()=>{const c=make("power");assert.equal(validateResponse(c,{...respond(c,c.breakers),challengeId:"bad"}),false)});

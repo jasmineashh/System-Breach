@@ -5,6 +5,7 @@ import Phaser from "phaser";
 
 import { createVision } from "./vision.js";
 import { createHUD } from "./hud.js";
+import { attachVentPractice } from "./gameplay/ventPractice.js";
 
 import { attachCloudMissionInteraction as attachEC2Interaction } from "./missions/cloud/cloudInteraction.js";
 
@@ -616,26 +617,6 @@ function create() {
 
   this.vision = createVision(this);
 
-  this.input.keyboard.on(
-    "keydown-L",
-    event => {
-
-      if (!event.repeat) {
-        this.vision.sabotageLights();
-      }
-    }
-  );
-
-  this.input.keyboard.on(
-    "keydown-R",
-    event => {
-
-      if (!event.repeat) {
-        this.vision.restoreLights();
-      }
-    }
-  );
-
   // ========================================
   // GAME HUD
   // ========================================
@@ -649,6 +630,8 @@ function create() {
 
   this.ec2Interaction =
     attachEC2Interaction(this);
+
+  this.ventPractice = attachVentPractice(this, canMoveTo);
 
   document.getElementById(
     "hud-report"
@@ -664,7 +647,8 @@ function create() {
 
       if (
         event.repeat ||
-        this.ec2Interaction?.isOpen()
+        this.ec2Interaction?.isOpen() ||
+        this.ventPractice?.isBusy()
       ) {
         return;
       }

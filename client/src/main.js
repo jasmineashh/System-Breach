@@ -340,7 +340,7 @@ function isMissionOpen() {
   const scene = getActiveScene();
 
   return Boolean(
-    scene?.ec2Interaction?.isOpen()
+    scene?.ec2Interaction?.isOpen() || scene?.ventPractice?.isBusy()
   );
 }
 

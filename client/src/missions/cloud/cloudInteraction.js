@@ -9,7 +9,8 @@ const STATIONS = [
   ["network", "Network Center", "network-console"],
   ["database", "Database Room", "database-left-console"],
   ["security", "Security Room", "security-wall-console"],
-  ["storage", "Storage Room", "storage-left-shelf"]
+  ["storage", "Storage Room", "storage-left-shelf"],
+  ["power", "Power Station", "power-wall-console"]
 ];
 
 export function attachCloudMissionInteraction(scene) {
@@ -27,11 +28,11 @@ export function attachCloudMissionInteraction(scene) {
   let destroyed = false, active = null, host = null, observer = null, available = null;
   let previousKeyboard = true, previousApp = false, previousHud = false;
   function stationInRange() {
-    if (destroyed || host || !keyboard.enabled || scene.hud.isMapOpen()) return null;
+    if (destroyed || host || !keyboard.enabled || scene.hud.isMapOpen() || scene.practiceRole === "rogue") return null;
     const room = scene.hud.detectRoom();
     const x = scene.playerX, y = scene.playerY + STATION_V71.player.feetHitbox.offsetY;
     return stations.find(s => {
-      if (completed.has(s.id) || s.room !== room) return false;
+      if (completed.has(s.id) || s.room !== room || (s.id === "power" && !scene.vision.isSabotaged())) return false;
       const r = s.rect;
       const closestX = Math.max(r.x,Math.min(x,r.x+r.w));
       const closestY = Math.max(r.y,Math.min(y,r.y+r.h));
@@ -47,7 +48,7 @@ export function attachCloudMissionInteraction(scene) {
     }
     graphics.clear();
     for (const s of stations) {
-      if (completed.has(s.id)) continue;
+      if (completed.has(s.id) || scene.practiceRole === "rogue" || (s.id === "power" && !scene.vision.isSabotaged())) continue;
       const {x,y,w,h} = s.rect;
       const bright = s === available;
       graphics.fillStyle(bright ? 0xb9d4ea : 0x9db4c8,bright ? 0.28 : 0.15);
@@ -105,11 +106,11 @@ export function attachCloudMissionInteraction(scene) {
       active = create({
         container:host,challenge,
         onSubmit(response) {
-          if (destroyed || !host || completed.has(chosen.id) || !validate(challenge,response)) {
+          if (destroyed || !host || completed.has(chosen.id) || scene.practiceRole === "rogue" || (chosen.id === "power" && !scene.vision.isSabotaged()) || !validate(challenge,response)) {
             return {success:false,message:"Local challenge validation failed."};
           }
-          completed.add(chosen.id);
-          scene.hud.completeTask(chosen.id);
+          if(chosen.id === "power") scene.vision.restoreLights();
+          else { completed.add(chosen.id); scene.hud.completeTask(chosen.id); }
           return {success:true};
         },
         onCancel() { finish(); }
