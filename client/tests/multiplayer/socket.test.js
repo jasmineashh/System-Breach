@@ -14,7 +14,7 @@ async function port(){
  const s=createServer();await new Promise((r,j)=>{s.once("error",j);s.listen(0,"127.0.0.1",r);});
  const p=s.address().port;await new Promise(r=>s.close(r));return p;
 }
-test("four real sockets host, join, ready, start and move", {timeout:20000},async()=>{
+test("four real sockets host, join, ready, start, move and vote", {timeout:20000},async()=>{
  const p=await port(),url="http://127.0.0.1:"+p;
  const child=spawn(process.execPath,["index.js"],{cwd:fileURLToPath(new URL("../../../server/",import.meta.url)),env:{...process.env,PORT:String(p),HOST:"127.0.0.1"},stdio:"ignore"});
  const clients=[];
@@ -43,6 +43,14 @@ test("four real sockets host, join, ready, start and move", {timeout:20000},asyn
   assert.ok(moved,"movement reached another socket");
   await sleep(80);
   const correction=once(clients[0],"game:correction");clients[0].emit("game:move",{x:0,y:0});assert.ok((await correction).x>0);
+  assert.ok((await ack(clients[0],"meeting:call",{})).ok);
+  const discussion=await once(clients[1],"game:state");
+  assert.equal(discussion.meeting?.stage,"discussion");
+  const meetingId=discussion.meeting.id;
+  assert.ok((await ack(clients[1],"meeting:chat",{meetingId,text:"Checking the crew"})).ok);
+  await sleep(160);
+  for(const s of clients)assert.ok((await ack(s,"meeting:vote",{meetingId,targetId:"skip"})).ok);
+  const result=await once(clients[2],"game:state");assert.equal(result.meeting?.stage,"result");assert.equal(result.meeting.result.ejectedId,null);
   const ended=once(clients[1],"room:ended");clients[0].disconnect();assert.ok((await ended).message);
  }finally{for(const s of clients)s.disconnect();child.kill();}
 });

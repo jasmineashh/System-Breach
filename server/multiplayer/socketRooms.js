@@ -4,6 +4,7 @@ export function attachSocketRooms(io){
  const manager=new RoomManager();
  const timer=setInterval(()=>{
   for(const room of manager.rooms.values())if(room.phase==="playing"){
+   manager.tick(room);
    for(const p of room.players.values())if(Date.now()-p.lastMoveAt>300)p.moving=false;
    io.to(channel(room.code)).emit("game:state",manager.publicRoom(room));
    for(const p of room.players.values())io.to(p.id).emit("game:private",manager.privateState(p.id));
@@ -36,7 +37,11 @@ export function attachSocketRooms(io){
     "mission:submit":manager.missionSubmit,
     "mission:cancel":manager.missionCancel,
     "game:sabotage":manager.sabotage,
-    "game:eliminate":manager.eliminate
+    "game:eliminate":manager.eliminate,
+    "meeting:report":manager.report,
+    "meeting:call":manager.callMeeting,
+    "meeting:chat":manager.chat,
+    "meeting:vote":manager.vote
   };
   let lastAction=0;
   for(const [event,action] of Object.entries(actions))socket.on(event,(data,ack)=>{

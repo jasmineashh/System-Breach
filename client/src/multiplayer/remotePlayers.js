@@ -1,5 +1,6 @@
 import { CHARACTER_COLORS,HATS,getCharacterImage,hatPath } from "../ui/customize.js";
 import { STATION_V71 } from "../config/stationV71.js";
+import {createDamagedSuit} from "./damagedSuit.js";
 const W=STATION_V71.player.width,H=STATION_V71.player.height;
 const texture=c=>"remote-"+c, walker=c=>"remote-walk-"+c, animation=c=>"remote-anim-"+c;
 export function preloadRemotePlayers(scene){
@@ -21,9 +22,9 @@ export function attachRemotePlayers(scene,match){
   const shadow=scene.add.ellipse(p.x,p.y+23,42,10,0x000000,.28).setDepth(19);
   const name=scene.add.text(p.x,p.y-48,c.name,{fontFamily:"Arial",fontSize:"16px",fontStyle:"bold",color:"#ffffff",stroke:"#101923",strokeThickness:4}).setOrigin(.5).setDepth(21);
   const hat=c.hat!=="none"&&scene.textures.exists("remote-hat-"+c.hat)?scene.add.image(p.x,p.y-26,"remote-hat-"+c.hat).setDisplaySize(40,25).setDepth(22):null;
-  return {body,shadow,name,hat,target:p,walking:false};
+  return {body,shadow,name,hat,damaged:createDamagedSuit(scene,c.color),target:p,walking:false};
  }
- function remove(r){r.body.destroy();r.shadow.destroy();r.name.destroy();r.hat?.destroy();}
+ function remove(r){r.damaged.destroy();r.body.destroy();r.shadow.destroy();r.name.destroy();r.hat?.destroy();}
  function apply(state){
   if(closed||state?.code!==match.room.code||state.phase!=="playing")return;
   latest=state;const ids=new Set();
@@ -49,7 +50,8 @@ export function attachRemotePlayers(scene,match){
    r.name.setPosition(r.body.x,r.body.y-(r.hat?54:48));
    r.hat?.setPosition(r.body.x,r.body.y-26);r.hat?.setFlipX(Boolean(p.flipX));
    const alive=p.alive!==false;
-   r.body.setAngle(alive?0:90);r.hat?.setVisible(alive);
+   r.body.setVisible(alive);r.shadow.setVisible(alive);r.hat?.setVisible(alive);r.name.setVisible(alive||p.bodyVisible);
+   r.damaged.setPosition(r.body.x,r.body.y).setVisible(!alive&&p.bodyVisible);
    r.name.setText(p.character.name+(alive?"":" · eliminated"));
    if(alive&&p.moving&&!r.walking&&scene.anims.exists(animation(p.character.color))){r.body.play(animation(p.character.color),true);r.body.setDisplaySize(W,H);r.walking=true;}
    else if((!alive||!p.moving)&&r.walking){r.body.anims.stop();r.body.setTexture(texture(p.character.color));r.body.setDisplaySize(W,H);r.walking=false;}

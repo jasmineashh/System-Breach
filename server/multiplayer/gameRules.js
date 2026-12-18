@@ -8,12 +8,12 @@ const CONSOLES={ec2:"ec2-left-console",network:"network-console",database:"datab
 const fail=message=>({ok:false,message});
 export function initializeMatch(room,now){
  room.startsAt=now+INTRO_MS;room.sabotages={power:false,network:false,database:false};room.revisions={network:0,database:0,power:0};
- room.winner=null;room.winReason=null;
+ room.winner=null;room.winReason=null;room.meeting=null;room.meetingSerial=0;room.chatSerial=0;
  for(const p of room.players.values()){
-  p.alive=true;p.completed=new Set();p.challenge=null;p.sabotageAt=room.startsAt;p.killAt=room.startsAt+5000;
+  p.alive=true;p.bodyVisible=false;p.emergencyAvailable=true;p.completed=new Set();p.challenge=null;p.sabotageAt=room.startsAt;p.killAt=room.startsAt+5000;
  }
 }
-function canAct(room,p,now,role){return Boolean(room&&p&&room.phase==="playing"&&!room.winner&&now>=room.startsAt&&p.alive&&(!role||p.role===role));}
+function canAct(room,p,now,role){return Boolean(room&&p&&room.phase==="playing"&&!room.winner&&!room.meeting&&now>=room.startsAt&&p.alive&&(!role||p.role===role));}
 export function nearMission(p,id){
  const station=STATION_V71.furniture.find(s=>s.id===CONSOLES[id]&&s.enabled);
  if(!p||!station)return false;
@@ -25,16 +25,16 @@ export function progress(room){
  return {done:living.reduce((n,p)=>n+p.completed.size,0),total:living.length*CORE_MISSIONS.length};
 }
 export function checkWinner(room){
- if(room.winner)return;
+ if(room.winner||room.meeting)return;
  const alive=[...room.players.values()].filter(p=>p.alive),rogues=alive.filter(p=>p.role==="rogue"),engineers=alive.filter(p=>p.role==="engineer");
  if(!rogues.length){room.winner="engineers";room.winReason="The Rogue Agent was removed.";}
- else if(engineers.length<=rogues.length){room.winner="rogue";room.winReason="Rogue Agents gained control of the station.";}
+ else if(engineers.length===0){room.winner="rogue";room.winReason="Rogue Agents gained control of the station.";}
  else if(engineers.length&&engineers.every(p=>CORE_MISSIONS.every(id=>p.completed.has(id)))&&!Object.values(room.sabotages).some(Boolean)){room.winner="engineers";room.winReason="All remaining Engineers completed their missions.";}
  if(room.winner){for(const p of room.players.values()){p.challenge=null;p.moving=false;}}
 }
 export function privateState(room,p,now){
  if(!room||!p||room.phase!=="playing")return null;
- return {completed:[...p.completed],alive:p.alive,activeChallengeId:p.challenge?.challenge.challengeId||null,
+ return {completed:[...p.completed],alive:p.alive,activeChallengeId:p.challenge?.challenge.challengeId||null,emergencyAvailable:p.emergencyAvailable,
   sabotageCooldown:Math.max(0,p.sabotageAt-now),killCooldown:Math.max(0,p.killAt-now)};
 }
 export function openMission(room,p,id,now){
@@ -92,6 +92,6 @@ export function eliminate(room,p,targetId,now,validSegment){
  const target=room.players.get(targetId);
  if(!target||target.role!=="engineer"||!target.alive)return fail("No living Engineer selected.");
  if(Math.hypot(target.x-p.x,target.y-p.y)>KILL_RANGE||!validSegment(p,target))return fail("Move closer to an Engineer.");
- target.alive=false;target.moving=false;target.challenge=null;
+ target.alive=false;target.bodyVisible=true;target.moving=false;target.challenge=null;
  p.killAt=now+KILL_COOLDOWN;checkWinner(room);return {ok:true};
 }

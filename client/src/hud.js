@@ -609,7 +609,7 @@ export function createHUD(scene) {
     if(scene.multiplayer?.role==="rogue"){
       const actions=onlineActions||{};
       const entries=[
-        ["Power failure","power"],["Network disruption","network"],["Database outage","database"],["Eliminate Engineer","kill"]
+        ["Power failure","power"],["Network disruption","network"],["Database outage","database"],["Q · Eliminate Engineer","kill"]
       ];
       for(const [label,id] of entries){
         const b=document.createElement("button");

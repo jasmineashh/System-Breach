@@ -1,4 +1,6 @@
 import "./multiplayer.css";
+import {createMeetingUI,atMeetingTable} from "./meetingUI.js";
+import {createDamagedSuit} from "./damagedSuit.js";
 import {STATION_V71 as C} from "../config/stationV71.js";
 import {getCharacterImage,hatPath} from "../ui/customize.js";
 import {createMission as createEC2Mission} from "../missions/ec2/ec2.js";
@@ -19,7 +21,7 @@ export function attachOnlineGameplay(scene,match){
  const graphics=scene.add.graphics().setDepth(3);
  const self=()=>state.players.find(p=>p.id===selfId);
  const alive=()=>self()?.alive!==false&&privateState.alive!==false;
- const busy=()=>Boolean(reveal||opening||host||result);
+ const busy=()=>Boolean(reveal||opening||host||result||state.meeting);
  const allowed=()=>!closed&&!busy()&&alive()&&!state.winner&&state.phase==="playing";
  function resetKeys(){keyboard.resetKeys();for(const key of Object.values(scene.cursors||{}))key?.reset?.();for(const key of Object.values(scene.keys||{}))key?.reset?.();}
  function message(text){
@@ -32,6 +34,27 @@ export function attachOnlineGameplay(scene,match){
   try {if(!socket.connected)return {ok:false,message:"Disconnected."};return await socket.timeout(5000).emitWithAck(event,data);}
   catch{return {ok:false,message:"Server request timed out."};}
  }
+ const meetingUI=createMeetingUI({selfId,rpc});
+ const ownDamage=createDamagedSuit(scene,self().character.color);
+ const strip=document.createElement("div");strip.className="mp-field-actions";
+ const makeAction=(label,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{b.blur();fn();};strip.append(b);return b;};
+ const killButton=role==="rogue"?makeAction("Q · Eliminate",eliminate):null;
+ const reportButton=makeAction("R · Report body",reportBody);
+ const meetingButton=makeAction("E · Emergency meeting",callMeeting);
+ document.body.append(strip);
+ function nearestBody(){
+  return state.players.filter(p=>!p.alive&&p.bodyVisible).map(p=>({p,d:Math.hypot(p.x-scene.playerX,p.y-scene.playerY)})).filter(v=>v.d<=90).sort((a,b)=>a.d-b.d)[0]?.p||null;
+ }
+ async function reportBody(){
+  if(!allowed()||actionPending)return;
+  const p=nearestBody();if(!p){message("Approach a reportable body.");return;}
+  actionPending=true;const r=await rpc("meeting:report",{bodyId:p.id});actionPending=false;if(!r.ok)message(r.message||"Report failed.");
+ }
+ function meetingNearby(){return atMeetingTable(scene.playerX,scene.playerY);}
+ async function callMeeting(){
+  if(!allowed()||actionPending||!meetingNearby())return;
+  actionPending=true;const r=await rpc("meeting:call",{});actionPending=false;if(!r.ok)message(r.message||"Meeting unavailable.");
+ }
  function eligible(){
   if(role!=="engineer"||!allowed()||!keyboard.enabled||scene.hud.isMapOpen())return null;
   const x=scene.playerX,y=scene.playerY+C.player.feetHitbox.offsetY,room=scene.hud.detectRoom();
@@ -42,6 +65,11 @@ export function attachOnlineGameplay(scene,match){
  }
  function refresh(){
   if(closed)return;
+  const active=allowed()&&keyboard.enabled&&!scene.hud.isMapOpen();
+  strip.hidden=!active;reportButton.disabled=!active||!nearestBody();
+  meetingButton.disabled=!active||!meetingNearby()||privateState.emergencyAvailable===false;
+  if(killButton){const cd=Math.ceil((privateState.killCooldown||0)/1000);killButton.disabled=!active||cd>0||!nearestTarget();killButton.textContent=cd>0?"Q · Eliminate ("+cd+"s)":"Q · Eliminate";}
+  ownDamage.setPosition(scene.playerX,scene.playerY).setVisible(!alive()&&Boolean(self()?.bodyVisible));
   const next=eligible();
   if(next!==available){available=next;scene.hud.setInteraction(next?open:null);}
   graphics.clear();
@@ -125,7 +153,7 @@ export function attachOnlineGameplay(scene,match){
   const src=hatPath(c.hat);if(src)hat.src=src;else hat.remove();
   reveal.querySelector("p").textContent=role==="rogue"?"Disrupt systems. Eliminate the Engineers. Stay undiscovered.":"Restore the cloud services. Watch for the hidden Rogue Agent.";
   document.body.append(reveal);resetKeys();keyboard.enabled=false;
-  revealTimer=scene.time.delayedCall(3000,()=>{reveal?.remove();reveal=null;resetKeys();if(!closed&&alive()&&!state.winner)keyboard.enabled=true;refresh();updateHUD();});
+  revealTimer=scene.time.delayedCall(3000,()=>{reveal?.remove();reveal=null;resetKeys();if(!closed&&alive()&&!state.winner&&!state.meeting)keyboard.enabled=true;refresh();updateHUD();});
  }
  function showResult(){
   if(result||closed)return;
@@ -137,9 +165,15 @@ export function attachOnlineGameplay(scene,match){
   result.querySelector("button").onclick=()=>match.onLeave?.();document.body.append(result);
  }
  function applyState(next){
-  if(closed||next?.code!==match.room.code)return;state=next;
+  if(closed||next?.code!==match.room.code)return;
+  const wasMeeting=Boolean(state.meeting);state=next;
+  if(state.meeting){
+   if(!wasMeeting){scene.hud.closeMap();finish(false,false);resetKeys();keyboard.enabled=false;}
+   meetingUI.update(state);
+  }else if(wasMeeting){meetingUI.close();resetKeys();if(alive()&&!state.winner)keyboard.enabled=true;}
+
   if(role==="engineer"){const outage=Boolean(state.sabotages?.power);if(outage&&!scene.vision.isSabotaged())scene.vision.sabotageLights();else if(!outage&&scene.vision.isSabotaged())scene.vision.restoreLights();}
-  if(!alive()&&wasAlive){wasAlive=false;finish(false,false);resetKeys();scene.player.anims?.stop?.();scene.player.setTexture("astronaut");scene.player.setDisplaySize(C.player.width,C.player.height);scene.player.setAngle(90);message("ELIMINATED — wait for the match result.");}
+  if(!alive()&&wasAlive){wasAlive=false;finish(false,false);resetKeys();scene.player.anims?.stop?.();scene.player.setTexture("astronaut");scene.player.setDisplaySize(C.player.width,C.player.height);scene.player.setVisible(false);scene.playerShadow.setVisible(false);scene.playerName.setVisible(false);message("ELIMINATED — wait for the match result.");}
   if(state.winner)showResult();
   updateHUD();refresh();
  }
@@ -149,13 +183,14 @@ export function attachOnlineGameplay(scene,match){
   if(challengeId&&seenActive&&next.activeChallengeId!==challengeId&&!submitting&&!submitted){message("Mission reset. Reopen the console.");finish(false);}
   updateHUD();refresh();
  }
- const onUse=e=>{if(!e.repeat)open();};
+ const onUse=e=>{if(!e.repeat){if(meetingNearby()&&allowed())callMeeting();else open();}};
+ const onKill=e=>{if(!e.repeat)eliminate();};const onReport=e=>{if(!e.repeat)reportBody();};
  function destroy(){
   if(closed)return;closed=true;revealTimer?.remove(false);reveal?.remove();result?.remove();clearTimeout(toastTimer);toast?.remove();
-  finish(true,false);keyboard.off("keydown-E",onUse);socket.off("game:state",applyState);socket.off("game:private",applyPrivate);
+  finish(true,false);meetingUI.close();strip.remove();ownDamage.destroy();keyboard.off("keydown-Q",onKill);keyboard.off("keydown-R",onReport);keyboard.off("keydown-E",onUse);socket.off("game:state",applyState);socket.off("game:private",applyPrivate);
   scene.events.off("update",refresh);scene.events.off("shutdown",destroy);graphics.destroy();
  }
- socket.on("game:state",applyState);socket.on("game:private",applyPrivate);keyboard.on("keydown-E",onUse);scene.events.on("update",refresh);scene.events.once("shutdown",destroy);
+ socket.on("game:state",applyState);socket.on("game:private",applyPrivate);keyboard.on("keydown-E",onUse);keyboard.on("keydown-Q",onKill);keyboard.on("keydown-R",onReport);scene.events.on("update",refresh);scene.events.once("shutdown",destroy);
  showRole();updateHUD();
  return {destroy,isBusy:busy,canMove:allowed,sabotage,eliminate,isAlive:alive};
 }

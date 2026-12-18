@@ -41,3 +41,25 @@
 .hud-rogue-action{display:block;width:100%;margin:5px 0;padding:9px 10px;background:linear-gradient(135deg,#492431,#251d2c);color:#ffe0e6;border:1px solid #a95565;border-radius:7px;text-align:left;font:600 13px system-ui;cursor:pointer;pointer-events:auto}
 .hud-rogue-action:disabled{opacity:.48;cursor:not-allowed}
 .hud-rogue-action:not(:disabled):hover{background:#73394a;border-color:#ffa1b0}
+
+/* Original security conference and airlock sequence. */
+.mp-field-actions{position:fixed;right:20px;bottom:108px;z-index:950;display:grid;gap:7px;justify-items:end;pointer-events:none}
+.mp-field-actions[hidden]{display:none}
+.mp-field-actions button{pointer-events:auto;padding:9px 13px;border:1px solid #68afbd;border-radius:7px;background:#142c3cf2;color:#dbf7ff;font:700 13px system-ui;cursor:pointer;box-shadow:0 3px 9px #0005}
+.mp-field-actions button:disabled{opacity:.42;cursor:default}.mp-field-actions button:not(:disabled):hover{background:#28596b}
+.mp-meeting-screen{position:fixed;inset:0;z-index:10030;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 15%,#18364b,#06101b 70%);color:#e3f5fc;font-family:system-ui;box-sizing:border-box}
+.mp-meeting-frame{width:min(100%,1050px);max-height:95vh;overflow:auto;border:1px solid #44677a;border-radius:16px;background:#112433;box-shadow:0 20px 80px #0009;padding:24px;box-sizing:border-box}
+.mp-meeting-header{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid #385268;padding-bottom:18px}
+.mp-meeting-header small{color:#6fe3de;font-weight:800;letter-spacing:.14em}.mp-meeting-header h1{font-size:clamp(24px,4vw,40px);margin:6px 0;color:#ff9b87}
+.mp-meeting-header p{margin:0;color:#9fc5d4}.mp-meeting-clock{font:800 23px system-ui;color:#73e3df;white-space:nowrap}
+.mp-meeting-main{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding-top:18px}.mp-meeting-main h2{font-size:17px;margin:0 0 12px;color:#bceaf0}
+.mp-vote-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mp-vote-player{display:flex;align-items:center;gap:10px;text-align:left;background:#203e50;color:#eaf8ff;border:1px solid #4c8190;border-radius:9px;padding:8px;min-width:0;cursor:pointer}
+.mp-vote-player img{width:43px;height:54px;object-fit:contain}.mp-vote-player span{display:grid;min-width:0}.mp-vote-player strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mp-vote-player small{font-size:11px;color:#a6c6d2}.mp-vote-player:disabled,.mp-skip-vote:disabled{opacity:.5;cursor:default}.mp-vote-player:not(:disabled):hover{border-color:#8deddd;background:#285468}
+.mp-skip-vote{grid-column:1/-1;background:#203e50;color:#d7f1f5;border:1px solid #678190;border-radius:8px;padding:10px;cursor:pointer}.mp-meeting-status{font-size:13px;color:#9fc5d4;min-height:2em}
+.mp-chat-log{height:min(40vh,285px);overflow:auto;background:#091924;border:1px solid #355264;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}.mp-chat-line{display:grid;gap:3px;padding:7px 10px;border-radius:7px;background:#162f40;overflow-wrap:anywhere}.mp-chat-line strong{color:#87dddd;font-size:12px}.mp-chat-line span{font-size:14px}
+.mp-chat-form{display:flex;gap:7px;margin-top:9px}.mp-chat-form input{min-width:0;flex:1;background:#0b1d29;color:#effaff;border:1px solid #486c7b;border-radius:7px;padding:10px}.mp-chat-form button{background:#27616b;color:white;border:1px solid #6eb6bf;border-radius:7px;padding:0 13px}.mp-chat-form :disabled{opacity:.5}
+.mp-ejection-screen{overflow:hidden;background-color:#040a15;background-image:radial-gradient(circle,#fff9 1px,transparent 1.6px),radial-gradient(circle,#7ac6e977 1px,transparent 2px),radial-gradient(ellipse at 10% 80%,#253b5e,#050a14 55%);background-size:83px 79px,137px 151px,100% 100%;background-position:0 0,41px 31px,0 0}
+.mp-ejection-content{z-index:2;text-align:center;margin-top:180px;background:#07121bbd;border:1px solid #324d64;padding:22px 34px;border-radius:14px}.mp-ejection-content h1{font-size:clamp(24px,4vw,42px);margin:0 0 8px}.mp-ejection-content p{color:#c0dce7}
+.mp-ejected-astronaut{position:absolute;width:125px;top:22%;left:-140px;animation:mp-airlock-drift 5s linear forwards;filter:drop-shadow(0 0 12px #77aaff77)}
+@keyframes mp-airlock-drift{from{transform:translateX(0) rotate(-25deg)}to{transform:translateX(calc(100vw + 170px)) rotate(340deg)}}
+@media(max-width:700px){.mp-meeting-main{grid-template-columns:1fr}.mp-chat-log{height:160px}.mp-meeting-frame{padding:13px}.mp-field-actions{right:10px;bottom:100px}}

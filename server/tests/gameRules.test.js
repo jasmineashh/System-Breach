@@ -52,7 +52,8 @@ test("elimination restricted by role, range, cooldown and leaves eliminated body
  tick(6000);rogue.x=920;rogue.y=495;p.x=1500;p.y=690;assert.equal(m.eliminate(rogue.id,{targetId:p.id}).ok,false);
  p.x=925;p.y=495;assert.equal(m.eliminate(rogue.id,{targetId:p.id}).ok,true);assert.equal(p.alive,false);assert.equal(p.moving,false);
  assert.equal(m.eliminate(rogue.id,{targetId:q.id}).ok,false);assert.equal(m.publicRoom(room).players.find(x=>x.id===p.id).alive,false);
- q.x=930;q.y=495;tick(21000);assert.equal(m.eliminate(rogue.id,{targetId:q.id}).ok,true);assert.equal(room.winner,"rogue");
+ q.x=930;q.y=495;tick(21000);assert.equal(m.eliminate(rogue.id,{targetId:q.id}).ok,true);assert.equal(room.winner,null);
+ const last=engineers[2];last.x=935;last.y=495;tick(21000);assert.equal(m.eliminate(rogue.id,{targetId:last.id}).ok,true);assert.equal(room.winner,"rogue");
 });
 test("all living Engineers completing tasks wins",()=>{
  const {m,room,engineers,tick}=setup();for(const p of engineers)for(const id of CORE_MISSIONS)p.completed.add(id);
