@@ -3,8 +3,16 @@ import { createServer } from "node:http";
 import { Server } from "socket.io";
 import dotenv from "dotenv";
 import { attachSocketRooms } from "./multiplayer/socketRooms.js";
+import { openDatabase } from "./auth/database.js";
+import { createAuthRouter } from "./auth/routes.js";
 
-dotenv.config();
+dotenv.config({ quiet: true });
+
+// Phase 4.1A: do not deploy until socket identity and production TLS are integrated.
+if (process.env.NODE_ENV === "production" || !["127.0.0.1", "localhost", "::1"].includes(process.env.HOST || "127.0.0.1")) {
+    throw new Error("Phase 4.1A is local-only; production deployment is not yet enabled.");
+}
+const db = process.env.DATABASE_URL ? await openDatabase(process.env.DATABASE_URL) : null;
 
 const app = express();
 const httpServer = createServer(app);
@@ -34,7 +42,16 @@ app.use((req, res, next) => {
     next();
 });
 
-app.use(express.json());
+app.use(express.json({ limit: "16kb" }));
+
+if (db) app.use("/api/auth", createAuthRouter(db, { origin: CLIENT_ORIGIN }));
+else app.use("/api/auth", (req, res) => res.status(503).json({ error: "Database not configured" }));
+app.get("/api/db/health", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!db) return res.status(503).json({ status: "unconfigured" });
+    try { await db.query("SELECT 1"); res.json({ status: "healthy" }); }
+    catch { res.status(503).json({ status: "unavailable" }); }
+});
 
 app.get("/", (req, res) => {
     res.json({
@@ -71,4 +88,5 @@ httpServer.listen(PORT, process.env.HOST || "127.0.0.1", () => {
     console.log(`Server: http://localhost:${PORT}`);
     console.log(`Health: http://localhost:${PORT}/api/health`);
     console.log("Socket.IO: Ready");
+    console.log(`PostgreSQL: ${db ? "Ready" : "Not configured (local gameplay only)"}`);
 });
