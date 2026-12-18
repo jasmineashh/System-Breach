@@ -9,9 +9,9 @@ export function nearMeetingTable(p){
  const x=p.x-table.x-table.w/2,y=p.y+STATION_V71.player.feetHitbox.offsetY-table.y-table.h/2;
  return (x/(table.w/2+90))**2+(y/(table.h/2+90))**2<=1;
 }
-function active(room,p,now){return room?.phase==="playing"&&!room.winner&&!room.meeting&&p?.alive&&now>=room.startsAt;}
+function active(room,p,now){return room?.phase==="playing"&&!room.winner&&!room.meeting&&p?.alive&&!p.ventSession&&now>=room.startsAt;}
 function begin(room,p,now,body){
- for(const member of room.players.values()){member.challenge=null;member.moving=false;}
+ for(const member of room.players.values()){member.challenge=null;member.moving=false;if(member.ventSession){member.ventSession=null;member.ventCooldownUntil=now+2000;}}
  room.meeting={id:++room.meetingSerial,stage:"discussion",caller:p.id,bodyId:body?.id??null,endsAt:now+MEETING_DURATION,votes:new Map(),messages:[],lastMessages:new Map(),result:null};
  return {ok:true};
 }

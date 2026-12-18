@@ -43,6 +43,9 @@ test("four real sockets host, join, ready, start, move and vote", {timeout:20000
   assert.ok(moved,"movement reached another socket");
   await sleep(80);
   const correction=once(clients[0],"game:correction");clients[0].emit("game:move",{x:0,y:0});assert.ok((await correction).x>0);
+  const engineerIndex=privateStates.findIndex(s=>s.role==="engineer");
+  assert.equal((await ack(clients[engineerIndex],"vent:enter",{})).ok,false);
+  await sleep(160);
   assert.ok((await ack(clients[0],"meeting:call",{})).ok);
   const discussion=await once(clients[1],"game:state");
   assert.equal(discussion.meeting?.stage,"discussion");

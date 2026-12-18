@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { STATION_V71 } from "../../client/src/config/stationV71.js";
 import * as rules from "./gameRules.js";
 import * as meetings from "./meetingRules.js";
+import * as vents from "./ventRules.js";
 export const MIN_PLAYERS=4, MAX_PLAYERS=8;
 const COLORS=["cyan","red","blue","green","yellow","pink","purple","orange"];
 const HATS=["none","captain","cowboy","crown","party","antenna","flower","beanie","horns"];
@@ -91,7 +92,7 @@ export class RoomManager{
   room.phase="playing";rules.initializeMatch(room,now);return {ok:true,room:this.publicRoom(room)};
  }
  publicRoom(room){
-  const state={code:room.code,hostId:room.hostId,phase:room.phase,players:[...room.players.values()].map(p=>({id:p.id,character:{...p.character},ready:p.ready,x:p.x,y:p.y,flipX:p.flipX,moving:p.moving,alive:p.alive??true,bodyVisible:p.bodyVisible??false}))};
+  const state={code:room.code,hostId:room.hostId,phase:room.phase,players:[...room.players.values()].map(p=>({id:p.id,character:{...p.character},ready:p.ready,...vents.publicPosition(p,this.now()),flipX:p.flipX,moving:p.moving,alive:p.alive??true,bodyVisible:p.bodyVisible??false}))};
   if(room.phase==="playing")Object.assign(state,{startsAt:room.startsAt,sabotages:{...room.sabotages},progress:rules.progress(room),winner:room.winner,winReason:room.winReason,meeting:meetings.publicMeeting(room),serverTime:this.now()});
   return state;
  }
@@ -103,7 +104,7 @@ export class RoomManager{
  move(id,data){
   const room=this.roomOf(id),p=room?.players.get(id);
   if(!p||room.phase!=="playing")return fail("No active match.");
-  if(room.winner||room.meeting||!p.alive||this.now()<room.startsAt)return {ok:false,correction:{x:p.x,y:p.y}};
+  if(room.winner||room.meeting||p.ventSession||!p.alive||this.now()<room.startsAt)return {ok:false,correction:{x:p.x,y:p.y}};
   const now=this.now();
   if(now-p.lastPacketAt<25)return {ok:false,ignored:true};
   p.lastPacketAt=now;
@@ -119,7 +120,7 @@ export class RoomManager{
   p.x=x;p.y=y;p.flipX=data.flipX===true;p.moving=distance>0.1&&data.moving===true;p.lastMoveAt=now;
   return {ok:true};
  }
- privateState(id){const room=this.roomOf(id);return rules.privateState(room,room?.players.get(id),this.now());}
+ privateState(id){const room=this.roomOf(id),p=room?.players.get(id),now=this.now(),state=rules.privateState(room,p,now);return state?{...state,vent:vents.ventInfo(p,now)}:null;}
  missionOpen(id,data){const r=this.roomOf(id);return rules.openMission(r,r?.players.get(id),data?.missionId,this.now());}
  missionSubmit(id,data){const r=this.roomOf(id);return rules.submitMission(r,r?.players.get(id),data,this.now());}
  missionCancel(id,data){const r=this.roomOf(id);return rules.cancelMission(r,r?.players.get(id),data?.challengeId);}
@@ -129,7 +130,10 @@ export class RoomManager{
  callMeeting(id){const r=this.roomOf(id);return meetings.callMeeting(r,r?.players.get(id),this.now());}
  chat(id,data){const r=this.roomOf(id);return meetings.chat(r,r?.players.get(id),data,this.now());}
  vote(id,data){const r=this.roomOf(id);return meetings.vote(r,r?.players.get(id),data,this.now());}
- tick(room){meetings.tickMeeting(room,this.now());}
+ ventEnter(id){const r=this.roomOf(id);return vents.enter(r,r?.players.get(id),this.now(),canMoveTo);}
+ ventTravel(id,data){const r=this.roomOf(id);return vents.travel(r,r?.players.get(id),data?.destination,this.now(),canMoveTo);}
+ ventExit(id){const r=this.roomOf(id);return vents.exit(r,r?.players.get(id),this.now(),canMoveTo);}
+ tick(room){const now=this.now();meetings.tickMeeting(room,now);vents.tickVents(room,now,canMoveTo);}
  leave(id){
   const room=this.roomOf(id);if(!room)return null;
   const code=room.code;room.players.delete(id);this.membership.delete(id);

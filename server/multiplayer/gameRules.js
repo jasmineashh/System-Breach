@@ -10,10 +10,10 @@ export function initializeMatch(room,now){
  room.startsAt=now+INTRO_MS;room.sabotages={power:false,network:false,database:false};room.revisions={network:0,database:0,power:0};
  room.winner=null;room.winReason=null;room.meeting=null;room.meetingSerial=0;room.chatSerial=0;
  for(const p of room.players.values()){
-  p.alive=true;p.bodyVisible=false;p.emergencyAvailable=true;p.completed=new Set();p.challenge=null;p.sabotageAt=room.startsAt;p.killAt=room.startsAt+5000;
+  p.alive=true;p.ventSession=null;p.ventCooldownUntil=0;p.bodyVisible=false;p.emergencyAvailable=true;p.completed=new Set();p.challenge=null;p.sabotageAt=room.startsAt;p.killAt=room.startsAt+5000;
  }
 }
-function canAct(room,p,now,role){return Boolean(room&&p&&room.phase==="playing"&&!room.winner&&!room.meeting&&now>=room.startsAt&&p.alive&&(!role||p.role===role));}
+function canAct(room,p,now,role){return Boolean(room&&p&&room.phase==="playing"&&!room.winner&&!room.meeting&&now>=room.startsAt&&p.alive&&!p.ventSession&&(!role||p.role===role));}
 export function nearMission(p,id){
  const station=STATION_V71.furniture.find(s=>s.id===CONSOLES[id]&&s.enabled);
  if(!p||!station)return false;

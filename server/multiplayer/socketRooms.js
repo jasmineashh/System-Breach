@@ -41,7 +41,10 @@ export function attachSocketRooms(io){
     "meeting:report":manager.report,
     "meeting:call":manager.callMeeting,
     "meeting:chat":manager.chat,
-    "meeting:vote":manager.vote
+    "meeting:vote":manager.vote,
+    "vent:enter":manager.ventEnter,
+    "vent:travel":manager.ventTravel,
+    "vent:exit":manager.ventExit
   };
   let lastAction=0;
   for(const [event,action] of Object.entries(actions))socket.on(event,(data,ack)=>{

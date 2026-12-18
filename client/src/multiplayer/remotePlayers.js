@@ -1,5 +1,6 @@
 import { CHARACTER_COLORS,HATS,getCharacterImage,hatPath } from "../ui/customize.js";
 import { STATION_V71 } from "../config/stationV71.js";
+import {createVentPeek} from "./ventVisual.js";
 import {createDamagedSuit} from "./damagedSuit.js";
 const W=STATION_V71.player.width,H=STATION_V71.player.height;
 const texture=c=>"remote-"+c, walker=c=>"remote-walk-"+c, animation=c=>"remote-anim-"+c;
@@ -18,13 +19,13 @@ export function attachRemotePlayers(scene,match){
    scene.anims.create({key:animation(id),frames:scene.anims.generateFrameNumbers(walker(id),{start:0,end:5}),frameRate:10,repeat:-1});
  }
  function create(p){
-  const c=p.character,body=scene.add.sprite(p.x,p.y,texture(c.color)).setDepth(20).setDisplaySize(W,H);
-  const shadow=scene.add.ellipse(p.x,p.y+23,42,10,0x000000,.28).setDepth(19);
-  const name=scene.add.text(p.x,p.y-48,c.name,{fontFamily:"Arial",fontSize:"16px",fontStyle:"bold",color:"#ffffff",stroke:"#101923",strokeThickness:4}).setOrigin(.5).setDepth(21);
-  const hat=c.hat!=="none"&&scene.textures.exists("remote-hat-"+c.hat)?scene.add.image(p.x,p.y-26,"remote-hat-"+c.hat).setDisplaySize(40,25).setDepth(22):null;
-  return {body,shadow,name,hat,damaged:createDamagedSuit(scene,c.color),target:p,walking:false};
+  const c=p.character,x=p.x??0,y=p.y??0,body=scene.add.sprite(x,y,texture(c.color)).setDepth(20).setDisplaySize(W,H);
+  const shadow=scene.add.ellipse(x,y+23,42,10,0x000000,.28).setDepth(19);
+  const name=scene.add.text(x,y-48,c.name,{fontFamily:"Arial",fontSize:"16px",fontStyle:"bold",color:"#ffffff",stroke:"#101923",strokeThickness:4}).setOrigin(.5).setDepth(21);
+  const hat=c.hat!=="none"&&scene.textures.exists("remote-hat-"+c.hat)?scene.add.image(x,y-26,"remote-hat-"+c.hat).setDisplaySize(40,25).setDepth(22):null;
+  return {body,shadow,name,hat,peek:createVentPeek(scene,texture(c.color),hat?"remote-hat-"+c.hat:null),wasConcealed:false,damaged:createDamagedSuit(scene,c.color),target:p,walking:false};
  }
- function remove(r){r.damaged.destroy();r.body.destroy();r.shadow.destroy();r.name.destroy();r.hat?.destroy();}
+ function remove(r){r.peek.destroy();r.damaged.destroy();r.body.destroy();r.shadow.destroy();r.name.destroy();r.hat?.destroy();}
  function apply(state){
   if(closed||state?.code!==match.room.code||state.phase!=="playing")return;
   latest=state;const ids=new Set();
@@ -45,6 +46,10 @@ export function attachRemotePlayers(scene,match){
   const alpha=1-Math.exp(-Math.max(0,delta)/95);
   for(const r of remotes.values()){
    const p=r.target;
+   const concealed=!Number.isFinite(p.x)||!Number.isFinite(p.y);
+   r.peek.show(p.exposedVentId);
+   if(concealed){r.body.setVisible(false);r.shadow.setVisible(false);r.name.setVisible(false);r.hat?.setVisible(false);r.damaged.setVisible(false);r.body.anims.stop();r.walking=false;r.wasConcealed=true;continue;}
+   if(r.wasConcealed){r.body.setPosition(p.x,p.y);r.body.setTexture(texture(p.character.color));r.body.setDisplaySize(W,H);r.wasConcealed=false;}
    r.body.x+=(p.x-r.body.x)*alpha;r.body.y+=(p.y-r.body.y)*alpha;
    r.body.setFlipX(Boolean(p.flipX));r.shadow.setPosition(r.body.x,r.body.y+23);
    r.name.setPosition(r.body.x,r.body.y-(r.hat?54:48));

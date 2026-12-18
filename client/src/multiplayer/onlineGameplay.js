@@ -1,4 +1,5 @@
 import "./multiplayer.css";
+import {createOnlineVent} from "./onlineVent.js";
 import {createMeetingUI,atMeetingTable} from "./meetingUI.js";
 import {createDamagedSuit} from "./damagedSuit.js";
 import {STATION_V71 as C} from "../config/stationV71.js";
@@ -21,7 +22,8 @@ export function attachOnlineGameplay(scene,match){
  const graphics=scene.add.graphics().setDepth(3);
  const self=()=>state.players.find(p=>p.id===selfId);
  const alive=()=>self()?.alive!==false&&privateState.alive!==false;
- const busy=()=>Boolean(reveal||opening||host||result||state.meeting);
+ let vent=null;
+ const busy=()=>Boolean(reveal||opening||host||result||state.meeting||vent?.busy());
  const allowed=()=>!closed&&!busy()&&alive()&&!state.winner&&state.phase==="playing";
  function resetKeys(){keyboard.resetKeys();for(const key of Object.values(scene.cursors||{}))key?.reset?.();for(const key of Object.values(scene.keys||{}))key?.reset?.();}
  function message(text){
@@ -34,6 +36,7 @@ export function attachOnlineGameplay(scene,match){
   try {if(!socket.connected)return {ok:false,message:"Disconnected."};return await socket.timeout(5000).emitWithAck(event,data);}
   catch{return {ok:false,message:"Server request timed out."};}
  }
+ vent=role==="rogue"?createOnlineVent({scene,rpc,canEnter:()=>allowed()&&keyboard.enabled&&!scene.hud.isMapOpen(),canControl:()=>!closed&&alive()&&!state.meeting&&!state.winner&&!reveal&&!host&&!opening&&!result,isAlive:alive,message}):null;
  const meetingUI=createMeetingUI({selfId,rpc});
  const ownDamage=createDamagedSuit(scene,self().character.color);
  const strip=document.createElement("div");strip.className="mp-field-actions";
@@ -41,6 +44,7 @@ export function attachOnlineGameplay(scene,match){
  const killButton=role==="rogue"?makeAction("Q · Eliminate",eliminate):null;
  const reportButton=makeAction("R · Report body",reportBody);
  const meetingButton=makeAction("E · Emergency meeting",callMeeting);
+ const ventButton=vent?makeAction("V · Enter vent",()=>vent.enter()):null;
  document.body.append(strip);
  function nearestBody(){
   return state.players.filter(p=>!p.alive&&p.bodyVisible).map(p=>({p,d:Math.hypot(p.x-scene.playerX,p.y-scene.playerY)})).filter(v=>v.d<=90).sort((a,b)=>a.d-b.d)[0]?.p||null;
@@ -65,7 +69,9 @@ export function attachOnlineGameplay(scene,match){
  }
  function refresh(){
   if(closed)return;
+  vent?.update();
   const active=allowed()&&keyboard.enabled&&!scene.hud.isMapOpen();
+  if(ventButton)ventButton.disabled=!active||!vent.canEnterVent();
   strip.hidden=!active;reportButton.disabled=!active||!nearestBody();
   meetingButton.disabled=!active||!meetingNearby()||privateState.emergencyAvailable===false;
   if(killButton){const cd=Math.ceil((privateState.killCooldown||0)/1000);killButton.disabled=!active||cd>0||!nearestTarget();killButton.textContent=cd>0?"Q · Eliminate ("+cd+"s)":"Q · Eliminate";}
@@ -178,7 +184,7 @@ export function attachOnlineGameplay(scene,match){
   updateHUD();refresh();
  }
  function applyPrivate(next){
-  if(!next||closed)return;privateState=next;
+  if(!next||closed)return;privateState=next;vent?.sync(next.vent);
   if(challengeId&&next.activeChallengeId===challengeId)seenActive=true;
   if(challengeId&&seenActive&&next.activeChallengeId!==challengeId&&!submitting&&!submitted){message("Mission reset. Reopen the console.");finish(false);}
   updateHUD();refresh();
@@ -187,7 +193,7 @@ export function attachOnlineGameplay(scene,match){
  const onKill=e=>{if(!e.repeat)eliminate();};const onReport=e=>{if(!e.repeat)reportBody();};
  function destroy(){
   if(closed)return;closed=true;revealTimer?.remove(false);reveal?.remove();result?.remove();clearTimeout(toastTimer);toast?.remove();
-  finish(true,false);meetingUI.close();strip.remove();ownDamage.destroy();keyboard.off("keydown-Q",onKill);keyboard.off("keydown-R",onReport);keyboard.off("keydown-E",onUse);socket.off("game:state",applyState);socket.off("game:private",applyPrivate);
+  finish(true,false);meetingUI.close();vent?.destroy();strip.remove();ownDamage.destroy();keyboard.off("keydown-Q",onKill);keyboard.off("keydown-R",onReport);keyboard.off("keydown-E",onUse);socket.off("game:state",applyState);socket.off("game:private",applyPrivate);
   scene.events.off("update",refresh);scene.events.off("shutdown",destroy);graphics.destroy();
  }
  socket.on("game:state",applyState);socket.on("game:private",applyPrivate);keyboard.on("keydown-E",onUse);keyboard.on("keydown-Q",onKill);keyboard.on("keydown-R",onReport);scene.events.on("update",refresh);scene.events.once("shutdown",destroy);
