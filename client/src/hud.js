@@ -809,8 +809,13 @@ export function createHUD(scene) {
     if(power.textContent!==powerText) power.textContent=powerText;
     power.style.color=offline ? "#ff9e91" : "#8fdac5";
     const role=hud.querySelector("#hud-practice-role"),hint=hud.querySelector("#hud-vent-hint");
-    role.hidden=hint.hidden=!import.meta.env.DEV;
-    if(import.meta.env.DEV){
+    role.hidden=hint.hidden=!scene.multiplayer&&!import.meta.env.DEV;
+    if(scene.multiplayer){
+      const roleText="PRIVATE ROLE: "+(scene.multiplayer.role==="rogue"?"ROGUE AGENT":"CLOUD ENGINEER");
+      if(role.textContent!==roleText)role.textContent=roleText;
+      const hintText="Room "+scene.multiplayer.room.code+" · Online movement test";
+      if(hint.textContent!==hintText)hint.textContent=hintText;
+    } else if(import.meta.env.DEV){
       const roleText="Practice: "+(scene.practiceRole==="rogue"?"Rogue Agent":"Engineer")+" | G role · L outage";
       if(role.textContent!==roleText)role.textContent=roleText;
       const hintText=scene.practiceVentHint || "";

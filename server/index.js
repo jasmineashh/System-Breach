@@ -2,6 +2,7 @@ import express from "express";
 import { createServer } from "node:http";
 import { Server } from "socket.io";
 import dotenv from "dotenv";
+import { attachSocketRooms } from "./multiplayer/socketRooms.js";
 
 dotenv.config();
 
@@ -61,7 +62,9 @@ io.on("connection", (socket) => {
     });
 });
 
-httpServer.listen(PORT, "127.0.0.1", () => {
+attachSocketRooms(io);
+
+httpServer.listen(PORT, process.env.HOST || "127.0.0.1", () => {
     console.log("======================================");
     console.log(" SYSTEM BREACH — BACKEND ONLINE");
     console.log("======================================");

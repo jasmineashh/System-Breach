@@ -1,0 +1,21 @@
+.mp-overlay{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;background:#071421de;padding:16px;box-sizing:border-box;font:16px system-ui;color:#e9f6ff}
+.mp-panel{width:min(600px,100%);max-height:92vh;overflow:auto;padding:24px;box-sizing:border-box;background:linear-gradient(145deg,#1a3446,#0d1a28);border:1px solid #4d8296;border-radius:18px;box-shadow:0 18px 65px #0009}
+.mp-panel [hidden]{display:none!important}
+.mp-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.mp-panel h2{font-size:26px;margin:6px 0 18px}.mp-panel small{font-weight:700;letter-spacing:.09em;color:#73d8e6;font-size:11px}
+.mp-panel button{border:1px solid #5c8396;border-radius:8px;padding:10px 13px;background:#24485c;color:#effaff;font:700 14px system-ui;cursor:pointer}
+.mp-panel button:hover:not(:disabled){background:#36667a}.mp-panel button:disabled{opacity:.45;cursor:default}
+.mp-panel button:focus-visible,.mp-panel input:focus-visible{outline:2px solid #80ddeb;outline-offset:2px}
+.mp-enter{display:grid;gap:12px}.mp-enter label{display:grid;gap:6px;color:#c4deea;font-size:13px}
+.mp-enter input{min-width:0;border:1px solid #4a768c;border-radius:8px;padding:10px;background:#081b29;color:#fff;font:16px system-ui}
+.mp-enter .mp-code-input{text-transform:uppercase;letter-spacing:.15em}
+.mp-panel .mp-action,.mp-panel .mp-start{background:#216b6d;border-color:#67d6c9}
+.mp-panel .mp-practice{background:transparent;color:#acc4d0}
+.mp-room-card{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#0b1b2a;border:1px solid #416679;border-radius:10px;padding:12px}
+.mp-code{display:block;font:700 26px monospace;letter-spacing:.12em;color:#b7f7ea}
+.mp-count{color:#bdd3e0;font-size:14px}.mp-roster{display:grid;gap:6px;margin:12px 0}
+.mp-player{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid #3d6176;border-radius:8px;background:#1b3143}
+.mp-player img{width:28px;height:36px;object-fit:contain}.mp-player span{flex:1;font-size:14px;overflow-wrap:anywhere}
+.mp-ready{color:#80e0b8;font-size:11px}.mp-waiting{color:#e7c681;font-size:11px}
+.mp-actions{display:flex;gap:10px}.mp-actions button{flex:1}.mp-rule,.mp-status{font-size:13px;color:#bed2df;min-height:18px;margin:9px 0 0}
+.mp-status{color:#ffd89c}

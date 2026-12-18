@@ -6,6 +6,7 @@ import Phaser from "phaser";
 import { createVision } from "./vision.js";
 import { createHUD } from "./hud.js";
 import { attachVentPractice } from "./gameplay/ventPractice.js";
+import { preloadRemotePlayers, attachRemotePlayers } from "./multiplayer/remotePlayers.js";
 
 import { attachCloudMissionInteraction as attachEC2Interaction } from "./missions/cloud/cloudInteraction.js";
 
@@ -75,7 +76,7 @@ const ROUND_OBSTACLES = STATION_V71.furniture
 // START GAME
 // ========================================
 
-export function startGame() {
+export function startGame(multiplayer = null) {
   return new Phaser.Game({
     type: Phaser.AUTO,
 
@@ -91,7 +92,7 @@ export function startGame() {
     roundPixels: false,
 
     scene: {
-      preload,
+      preload() { this.multiplayer=multiplayer; preload.call(this); },
       create,
       update
     }
@@ -104,7 +105,8 @@ export function startGame() {
 
 function preload() {
 
-  this.character = loadCharacter();
+  this.character = this.multiplayer?.room.players.find(p=>p.id===this.multiplayer.selfId)?.character || loadCharacter();
+  if(this.multiplayer)preloadRemotePlayers(this);
 
   const selectedHatPath = hatPath(
     this.character.hat
@@ -477,8 +479,9 @@ function create() {
   // PLAYER SPAWN
   // ========================================
 
-  this.playerX = STATION_V71.player.spawn.x;
-  this.playerY = STATION_V71.player.spawn.y;
+  const spawn=this.multiplayer?.room.players.find(p=>p.id===this.multiplayer.selfId) || STATION_V71.player.spawn;
+  this.playerX=spawn.x;
+  this.playerY=spawn.y;
 
   this.wasMoving = false;
 
@@ -628,10 +631,9 @@ function create() {
   // Development-only local validation
   // ========================================
 
-  this.ec2Interaction =
-    attachEC2Interaction(this);
-
-  this.ventPractice = attachVentPractice(this, canMoveTo);
+  this.ec2Interaction = this.multiplayer ? null : attachEC2Interaction(this);
+  this.ventPractice = this.multiplayer ? null : attachVentPractice(this, canMoveTo);
+  this.remotePlayers = this.multiplayer ? attachRemotePlayers(this,this.multiplayer) : null;
 
   document.getElementById(
     "hud-report"
@@ -855,4 +857,5 @@ function update(time, delta) {
   }
 
   this.wasMoving = isMoving;
+  this.remotePlayers?.update(time,delta,isMoving);
 }

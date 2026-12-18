@@ -5,6 +5,7 @@ import "./ui/customize.css";
 import { io } from "socket.io-client";
 
 import { startGame } from "./game.js";
+import { createLobby } from "./multiplayer/lobby.js";
 
 import { STATION_V71 } from "./config/stationV71.js";
 
@@ -177,6 +178,7 @@ const diagnostics = document.querySelector(
 );
 
 let game = null;
+let activeMatch = null;
 let leavingGame = false;
 let hudObserver = null;
 
@@ -520,7 +522,7 @@ function watchForGameplayHUD() {
 // LAUNCH GAME
 // ========================================
 
-function launchGame() {
+function launchGame(match = null) {
 
   if (game || leavingGame) {
 
@@ -543,7 +545,8 @@ function launchGame() {
 
   diagnostics.hidden = false;
 
-  game = startGame();
+  activeMatch=match;
+  game = startGame(match);
 
   watchForGameplayHUD();
 
@@ -592,6 +595,7 @@ function cleanupGameplayElements() {
 
 function returnToMainMenu() {
 
+  if (activeMatch) { socket.emit("room:leave",{}); activeMatch=null; }
   if (leavingGame) {
 
     return;
@@ -724,10 +728,8 @@ const customization = createCustomization({
 
 const home = createHome({
 
-  onHost: () => {
-
-    launchGame();
-  },
+  onHost: () => lobby.open("host"),
+  onJoin: () => lobby.open("join"),
 
   onCustomize: () => {
 
@@ -739,6 +741,16 @@ const home = createHome({
     openSettings();
   }
 });
+
+const lobby=createLobby({socket,onStart:launchGame});
+function onMatchEnded(data){
+  if(!activeMatch)return;
+  returnToMainMenu();
+  home.showNotification(data?.message||"Multiplayer match ended.");
+}
+socket.on("room:ended",onMatchEnded);
+const onMatchDisconnect=()=>onMatchEnded({message:"Disconnected from the multiplayer server."});
+socket.on("disconnect",onMatchDisconnect);
 
 // ========================================
 // ESCAPE KEY HANDLING
@@ -803,6 +815,9 @@ if (import.meta.hot) {
 
     clearInterval(healthInterval);
 
+    lobby.destroy();
+    socket.off("room:ended",onMatchEnded);
+    socket.off("disconnect",onMatchDisconnect);
     socket.disconnect();
 
     hudObserver?.disconnect();
