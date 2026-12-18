@@ -48,9 +48,13 @@ export function attachRemotePlayers(scene,match){
    r.body.setFlipX(Boolean(p.flipX));r.shadow.setPosition(r.body.x,r.body.y+23);
    r.name.setPosition(r.body.x,r.body.y-(r.hat?54:48));
    r.hat?.setPosition(r.body.x,r.body.y-26);r.hat?.setFlipX(Boolean(p.flipX));
-   if(p.moving&&!r.walking&&scene.anims.exists(animation(p.character.color))){r.body.play(animation(p.character.color),true);r.body.setDisplaySize(W,H);r.walking=true;}
-   else if(!p.moving&&r.walking){r.body.anims.stop();r.body.setTexture(texture(p.character.color));r.body.setDisplaySize(W,H);r.walking=false;}
+   const alive=p.alive!==false;
+   r.body.setAngle(alive?0:90);r.hat?.setVisible(alive);
+   r.name.setText(p.character.name+(alive?"":" · eliminated"));
+   if(alive&&p.moving&&!r.walking&&scene.anims.exists(animation(p.character.color))){r.body.play(animation(p.character.color),true);r.body.setDisplaySize(W,H);r.walking=true;}
+   else if((!alive||!p.moving)&&r.walking){r.body.anims.stop();r.body.setTexture(texture(p.character.color));r.body.setDisplaySize(W,H);r.walking=false;}
   }
+  if(scene.onlineGameplay&&!scene.onlineGameplay.canMove())return;
   const data={x:scene.playerX,y:scene.playerY,flipX:scene.player.flipX,moving:Boolean(moving)};
   if(time-lastSend>=65&&socket.connected&&(!lastSent||data.x!==lastSent.x||data.y!==lastSent.y||data.moving!==lastSent.moving||data.flipX!==lastSent.flipX||time-lastSend>=400)){
    lastSend=time;lastSent=data;if(data.moving)socket.volatile.emit("game:move",data);else socket.emit("game:move",data);

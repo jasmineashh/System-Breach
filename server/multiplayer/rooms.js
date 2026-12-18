@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import { STATION_V71 } from "../../client/src/config/stationV71.js";
+import * as rules from "./gameRules.js";
 export const MIN_PLAYERS=4, MAX_PLAYERS=8;
 const COLORS=["cyan","red","blue","green","yellow","pink","purple","orange"];
 const HATS=["none","captain","cowboy","crown","party","antenna","flower","beanie","horns"];
@@ -86,10 +87,12 @@ export class RoomManager{
   let i=0;for(const p of room.players.values()){
    p.role=i===rogue?"rogue":"engineer";p.x=picks[i].x;p.y=picks[i].y;p.lastMoveAt=now;p.lastPacketAt=now-100;p.moveCredit=14;p.creditAt=now;i++;
   }
-  room.phase="playing";return {ok:true,room:this.publicRoom(room)};
+  room.phase="playing";rules.initializeMatch(room,now);return {ok:true,room:this.publicRoom(room)};
  }
  publicRoom(room){
-  return {code:room.code,hostId:room.hostId,phase:room.phase,players:[...room.players.values()].map(p=>({id:p.id,character:{...p.character},ready:p.ready,x:p.x,y:p.y,flipX:p.flipX,moving:p.moving}))};
+  const state={code:room.code,hostId:room.hostId,phase:room.phase,players:[...room.players.values()].map(p=>({id:p.id,character:{...p.character},ready:p.ready,x:p.x,y:p.y,flipX:p.flipX,moving:p.moving,alive:p.alive??true}))};
+  if(room.phase==="playing")Object.assign(state,{startsAt:room.startsAt,sabotages:{...room.sabotages},progress:rules.progress(room),winner:room.winner,winReason:room.winReason});
+  return state;
  }
  privateStart(id){
   const room=this.roomOf(id),self=room?.players.get(id);
@@ -99,10 +102,13 @@ export class RoomManager{
  move(id,data){
   const room=this.roomOf(id),p=room?.players.get(id);
   if(!p||room.phase!=="playing")return fail("No active match.");
+  if(room.winner||!p.alive||this.now()<room.startsAt)return {ok:false,correction:{x:p.x,y:p.y}};
   const now=this.now();
   if(now-p.lastPacketAt<25)return {ok:false,ignored:true};
   p.lastPacketAt=now;
   const {x,y}=data||{};
+  if(p.challenge&&p.challenge.expiresAt<now)p.challenge=null;
+  if(p.challenge&&(x!==p.x||y!==p.y))return {ok:false,correction:{x:p.x,y:p.y}};
   const correction=()=>({ok:false,correction:{x:p.x,y:p.y}});
   if(!Number.isFinite(x)||!Number.isFinite(y))return correction();
   const distance=Math.hypot(x-p.x,y-p.y);
@@ -112,10 +118,16 @@ export class RoomManager{
   p.x=x;p.y=y;p.flipX=data.flipX===true;p.moving=distance>0.1&&data.moving===true;p.lastMoveAt=now;
   return {ok:true};
  }
+ privateState(id){const room=this.roomOf(id);return rules.privateState(room,room?.players.get(id),this.now());}
+ missionOpen(id,data){const r=this.roomOf(id);return rules.openMission(r,r?.players.get(id),data?.missionId,this.now());}
+ missionSubmit(id,data){const r=this.roomOf(id);return rules.submitMission(r,r?.players.get(id),data,this.now());}
+ missionCancel(id,data){const r=this.roomOf(id);return rules.cancelMission(r,r?.players.get(id),data?.challengeId);}
+ sabotage(id,data){const r=this.roomOf(id);return rules.sabotage(r,r?.players.get(id),data?.target,this.now());}
+ eliminate(id,data){const r=this.roomOf(id);return rules.eliminate(r,r?.players.get(id),data?.targetId,this.now(),validSegment);}
  leave(id){
   const room=this.roomOf(id);if(!room)return null;
   const code=room.code;room.players.delete(id);this.membership.delete(id);
-  if(room.phase==="playing"){
+  if(room.phase==="playing"&&!room.winner){
    const remaining=[...room.players.keys()];
    for(const other of remaining)this.membership.delete(other);
    this.rooms.delete(code);return {code,ended:true,remaining};

@@ -36,7 +36,7 @@ test("four real sockets host, join, ready, start and move", {timeout:20000},asyn
   assert.equal(privateStates.filter(x=>x.role==="rogue").length,1);
   assert.ok(privateStates.every(x=>x.room.players.every(p=>!("role" in p))));
   const first=privateStates[0].room.players.find(p=>p.id===clients[0].id);
-  await sleep(150);
+  await sleep(3200);
   clients[0].emit("game:move",{x:first.x+5,y:first.y,moving:true,flipX:false});
   let moved=false;
   for(let i=0;i<8;i++){const snapshot=await once(clients[1],"game:state");if(snapshot.players.find(p=>p.id===clients[0].id)?.x>=first.x+4){moved=true;break;}}

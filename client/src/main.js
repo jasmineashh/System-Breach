@@ -342,7 +342,7 @@ function isMissionOpen() {
   const scene = getActiveScene();
 
   return Boolean(
-    scene?.ec2Interaction?.isOpen() || scene?.ventPractice?.isBusy()
+    scene?.ec2Interaction?.isOpen() || scene?.ventPractice?.isBusy() || scene?.onlineGameplay?.isBusy()
   );
 }
 
@@ -546,6 +546,7 @@ function launchGame(match = null) {
   diagnostics.hidden = false;
 
   activeMatch=match;
+  if(match)match.onLeave=returnToMainMenu;
   game = startGame(match);
 
   watchForGameplayHUD();

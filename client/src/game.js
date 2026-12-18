@@ -7,6 +7,7 @@ import { createVision } from "./vision.js";
 import { createHUD } from "./hud.js";
 import { attachVentPractice } from "./gameplay/ventPractice.js";
 import { preloadRemotePlayers, attachRemotePlayers } from "./multiplayer/remotePlayers.js";
+import { attachOnlineGameplay } from "./multiplayer/onlineGameplay.js";
 
 import { attachCloudMissionInteraction as attachEC2Interaction } from "./missions/cloud/cloudInteraction.js";
 
@@ -634,6 +635,7 @@ function create() {
   this.ec2Interaction = this.multiplayer ? null : attachEC2Interaction(this);
   this.ventPractice = this.multiplayer ? null : attachVentPractice(this, canMoveTo);
   this.remotePlayers = this.multiplayer ? attachRemotePlayers(this,this.multiplayer) : null;
+  this.onlineGameplay=this.multiplayer?attachOnlineGameplay(this,this.multiplayer):null;
 
   document.getElementById(
     "hud-report"
@@ -650,7 +652,7 @@ function create() {
       if (
         event.repeat ||
         this.ec2Interaction?.isOpen() ||
-        this.ventPractice?.isBusy()
+        this.ventPractice?.isBusy() || this.onlineGameplay?.isBusy()
       ) {
         return;
       }
@@ -710,7 +712,7 @@ function update(time, delta) {
   if (
     document.getElementById("map-player-marker") ||
     !this.input.keyboard.enabled ||
-    this.ec2Interaction?.isOpen()
+    this.ec2Interaction?.isOpen() || (this.onlineGameplay && !this.onlineGameplay.canMove())
   ) {
     dx = 0;
     dy = 0;
@@ -847,7 +849,7 @@ function update(time, delta) {
     );
 
     this.playerHat.setVisible(
-      this.player.visible
+      this.player.visible && (this.onlineGameplay?.isAlive()??true)
     );
 
     this.playerName.setPosition(

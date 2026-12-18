@@ -494,7 +494,7 @@ export function createHUD(scene) {
             margin-bottom: 10px;
           "
         >
-          CLOUD MISSIONS
+          ${scene.multiplayer?.role==="rogue"?"ROGUE OBJECTIVES":"CLOUD MISSIONS"}
         </div>
 
         <button
@@ -594,11 +594,33 @@ export function createHUD(scene) {
 
   document.body.appendChild(hud);
 
+  let onlineProgress=null, onlineActions=null, onlineKey="";
+  function setOnlineState(completed, progress, actions) {
+    const key=JSON.stringify([completed,progress,actions]);
+    if(key===onlineKey)return;
+    onlineKey=key;onlineProgress=progress;onlineActions=actions;
+    tasks.forEach(t=>{t.completed=completed.includes(t.id);});
+    renderTasks();
+  }
   function renderTasks() {
     const taskList = hud.querySelector("#hud-task-list");
     taskList.innerHTML = "";
 
-    tasks.forEach(task => {
+    if(scene.multiplayer?.role==="rogue"){
+      const actions=onlineActions||{};
+      const entries=[
+        ["Power failure","power"],["Network disruption","network"],["Database outage","database"],["Eliminate Engineer","kill"]
+      ];
+      for(const [label,id] of entries){
+        const b=document.createElement("button");
+        b.type="button";b.className="hud-rogue-action";
+        const kill=id==="kill",cd=kill?actions.killCooldown:actions.cooldown;
+        b.disabled=!actions.active||!actions.alive||cd>0||(kill?!actions.target:actions.sabotageActive);
+        b.textContent=label+(cd>0?" · "+cd+"s":kill?(actions.target?" · "+actions.target:" · approach target"):actions.sabotageActive?" · locked":"");
+        b.onclick=()=>{b.blur();if(kill)scene.onlineGameplay?.eliminate();else scene.onlineGameplay?.sabotage(id);};
+        taskList.append(b);
+      }
+    } else tasks.forEach(task => {
       const row = document.createElement("div");
       row.className = task.completed
         ? "hud-task completed"
@@ -616,7 +638,9 @@ export function createHUD(scene) {
     });
 
     const completed = tasks.filter(task => task.completed).length;
-    const percentage = (completed / tasks.length) * 100;
+    const percentage = onlineProgress
+      ? 100*onlineProgress.done/Math.max(1,onlineProgress.total)
+      : (completed / tasks.length) * 100;
 
     hud.querySelector("#hud-progress-fill").style.width = `${percentage}%`;
   }
@@ -712,7 +736,7 @@ export function createHUD(scene) {
   }
 
   function toggleMap() {
-    if (scene.ventPractice?.isBusy()) return;
+    if (scene.ventPractice?.isBusy() || scene.onlineGameplay?.isBusy()) return;
     if (mapOverlay) {
       closeMap();
       return;
@@ -804,7 +828,7 @@ export function createHUD(scene) {
     hud.querySelector("#hud-room-name").textContent = detectRoom();
     updateMapMarker();
     const power = hud.querySelector("#hud-power-state");
-    const offline=scene.vision?.isSabotaged() ?? false;
+    const offline=scene.multiplayer?Boolean(onlineActions?.sabotage.power):(scene.vision?.isSabotaged() ?? false);
     const powerText=offline ? "Power: OFFLINE — repair at station" : "Power: ONLINE";
     if(power.textContent!==powerText) power.textContent=powerText;
     power.style.color=offline ? "#ff9e91" : "#8fdac5";
@@ -813,7 +837,8 @@ export function createHUD(scene) {
     if(scene.multiplayer){
       const roleText="PRIVATE ROLE: "+(scene.multiplayer.role==="rogue"?"ROGUE AGENT":"CLOUD ENGINEER");
       if(role.textContent!==roleText)role.textContent=roleText;
-      const hintText="Room "+scene.multiplayer.room.code+" · Online movement test";
+      const activeFaults=Object.entries(onlineActions?.sabotage||{}).filter(([,v])=>v).map(([k])=>k.toUpperCase());
+      const hintText=onlineActions?.alive===false?"ELIMINATED — waiting for results":activeFaults.length?"FAULT: "+activeFaults.join(", "):"Room "+scene.multiplayer.room.code+" · Match active";
       if(hint.textContent!==hintText)hint.textContent=hintText;
     } else if(import.meta.env.DEV){
       const roleText="Practice: "+(scene.practiceRole==="rogue"?"Rogue Agent":"Engineer")+" | G role · L outage";
@@ -859,6 +884,7 @@ export function createHUD(scene) {
     missionToggle.blur();
   };
 
+  if(scene.multiplayer?.role==="rogue") missionsVisible=true;
   updateMissionVisibility();
   renderTasks();
   update();
@@ -873,7 +899,7 @@ export function createHUD(scene) {
   });
 
   return {
-    completeTask,
+    completeTask, setOnlineState,
     setInteraction,
     setSettingsHandler,
     toggleMap,

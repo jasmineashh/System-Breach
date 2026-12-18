@@ -6,6 +6,7 @@ export function attachSocketRooms(io){
   for(const room of manager.rooms.values())if(room.phase==="playing"){
    for(const p of room.players.values())if(Date.now()-p.lastMoveAt>300)p.moving=false;
    io.to(channel(room.code)).emit("game:state",manager.publicRoom(room));
+   for(const p of room.players.values())io.to(p.id).emit("game:private",manager.privateState(p.id));
   }
  },80);
  timer.unref?.();
@@ -30,6 +31,21 @@ export function attachSocketRooms(io){
    if(r.ok)for(const p of r.room.players)io.to(p.id).emit("game:started",manager.privateStart(p.id));
    return r;
   }));
+  const actions={
+    "mission:open":manager.missionOpen,
+    "mission:submit":manager.missionSubmit,
+    "mission:cancel":manager.missionCancel,
+    "game:sabotage":manager.sabotage,
+    "game:eliminate":manager.eliminate
+  };
+  let lastAction=0;
+  for(const [event,action] of Object.entries(actions))socket.on(event,(data,ack)=>{
+    const now=Date.now();
+    if(event!=="mission:cancel"&&now-lastAction<120){reply(ack,{ok:false,message:"Please wait."});return;}
+    if(event!=="mission:cancel")lastAction=now;
+    try{reply(ack,action.call(manager,socket.id,data));}
+    catch(e){console.error("Gameplay action failed",e.message);reply(ack,{ok:false,message:"Action failed."});}
+  });
   socket.on("game:move",data=>{const result=manager.move(socket.id,data);if(result.correction)socket.emit("game:correction",result.correction);});
   function leave(){
    const result=manager.leave(socket.id);if(!result)return;

@@ -19,3 +19,25 @@
 .mp-ready{color:#80e0b8;font-size:11px}.mp-waiting{color:#e7c681;font-size:11px}
 .mp-actions{display:flex;gap:10px}.mp-actions button{flex:1}.mp-rule,.mp-status{font-size:13px;color:#bed2df;min-height:18px;margin:9px 0 0}
 .mp-status{color:#ffd89c}
+
+
+/* Original classified role briefing: atmospheric station identity, not a copy of another game's screen. */
+.mp-role-reveal{position:fixed;inset:0;z-index:10020;display:grid;place-items:center;text-align:center;overflow:hidden;font-family:system-ui;color:#e6f8ff;background:radial-gradient(ellipse at center,#153c53 0,#081925 48%,#03080e 78%);--role-accent:#64dddc}
+.mp-role-reveal.mp-role-rogue{background:radial-gradient(ellipse at center,#552930 0,#250f1b 48%,#080609 78%);--role-accent:#ff747f}
+.mp-role-stripes{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 35px,#9cbeda12 35px 36px);mask-image:radial-gradient(ellipse,#000 15%,transparent 80%);pointer-events:none}
+.mp-role-content{position:relative;z-index:1;max-width:90vw;padding:24px;display:grid;justify-items:center;gap:14px}
+.mp-role-content small{letter-spacing:.22em;color:var(--role-accent);font-size:12px;font-weight:800}
+.mp-role-content h1{font-size:clamp(36px,7vw,80px);line-height:1;color:var(--role-accent);font-weight:900;letter-spacing:.06em;margin:3px 0;text-shadow:0 0 30px color-mix(in srgb,var(--role-accent) 40%,transparent)}
+.mp-role-content p{max-width:630px;color:#d9e7ed;font-size:clamp(14px,2vw,20px);line-height:1.5;margin:5px 0}
+.mp-role-portrait{position:relative;width:clamp(160px,23vw,270px);aspect-ratio:1/1.12;display:grid;place-items:center;isolation:isolate}
+.mp-role-portrait:before{content:"";position:absolute;inset:12% 0;border:2px solid var(--role-accent);border-radius:50%;opacity:.4;box-shadow:0 0 40px var(--role-accent);background:repeating-radial-gradient(ellipse,transparent 0 24px,#cffff01a 25px 26px)}
+.mp-role-astronaut{width:78%;height:100%;object-fit:contain;position:relative;filter:drop-shadow(0 8px 12px #000a)}
+.mp-role-hat{position:absolute;left:50%;top:-4%;transform:translateX(-50%);width:64%;height:33%;object-fit:contain}
+.mp-role-loading{height:4px;width:min(330px,60vw);background:#ffffff20;border-radius:4px;overflow:hidden}
+.mp-role-loading span{display:block;height:100%;background:var(--role-accent);animation:mp-reveal-progress 3s linear forwards}
+@keyframes mp-reveal-progress{from{width:0}to{width:100%}}
+.mp-result-button{padding:12px 18px;border:1px solid var(--role-accent);border-radius:8px;background:#18333e;color:#e9fffb;font:700 15px system-ui;cursor:pointer}
+.mp-game-toast{position:fixed;z-index:10010;top:16px;left:50%;transform:translateX(-50%);padding:9px 14px;background:#102633f4;border:1px solid #76b6be;border-radius:9px;color:#e9f8fb;font:700 13px system-ui;max-width:60vw;text-align:center;box-shadow:0 3px 15px #0006}
+.hud-rogue-action{display:block;width:100%;margin:5px 0;padding:9px 10px;background:linear-gradient(135deg,#492431,#251d2c);color:#ffe0e6;border:1px solid #a95565;border-radius:7px;text-align:left;font:600 13px system-ui;cursor:pointer;pointer-events:auto}
+.hud-rogue-action:disabled{opacity:.48;cursor:not-allowed}
+.hud-rogue-action:not(:disabled):hover{background:#73394a;border-color:#ffa1b0}
