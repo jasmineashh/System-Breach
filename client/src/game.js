@@ -6,7 +6,7 @@ import Phaser from "phaser";
 import { createVision } from "./vision.js";
 import { createHUD } from "./hud.js";
 
-import { attachEC2Interaction } from "./missions/ec2/ec2Interaction.js";
+import { attachCloudMissionInteraction as attachEC2Interaction } from "./missions/cloud/cloudInteraction.js";
 
 import {
   loadCharacter,
