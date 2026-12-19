@@ -1,6 +1,6 @@
 import "./multiplayer.css";
 import { loadCharacter,getCharacterImage } from "../ui/customize.js";
-export function createLobby({socket,onStart,onCancel}){
+export function createLobby({socket,onStart,onCancel,accountMode=false}){
  let root=null,room=null,mode="host",pending=false,destroyed=false;
  const $=q=>root?.querySelector(q);
  const status=msg=>{const x=$(".mp-status");if(x)x.textContent=msg;};
@@ -50,7 +50,9 @@ export function createLobby({socket,onStart,onCancel}){
   document.body.append(root);
   const character=loadCharacter();
   $("h2").textContent=kind==="host"?"Create private room":"Join private room";
-  $(".mp-name").value=character.name;
+  $(".mp-name").maxLength=accountMode?20:16;
+  $(".mp-name").readOnly=accountMode;
+  $(".mp-name").value=accountMode?character.name.slice(0,16):character.name;
   $(".mp-join-code").hidden=kind==="host";
   $(".mp-action").textContent=kind==="host"?"Create room":"Join room";
   $(".mp-action").onclick=()=>{

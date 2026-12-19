@@ -68,7 +68,17 @@ function validateCharacter(character) {
 // LOAD SAVED CHARACTER
 // ========================================
 
+let authenticatedCharacter = null;
+
+export function setAuthenticatedCharacter(user) {
+  authenticatedCharacter = user ? {
+    ...validateCharacter({name: user.username, color: user.color, hat: user.hat}),
+    name: user.username
+  } : null;
+}
+
 export function loadCharacter() {
+  if (authenticatedCharacter) return { ...authenticatedCharacter };
 
   try {
 
@@ -125,7 +135,8 @@ export function getCharacterImage(color) {
 
 export function createCustomization({
   onSave,
-  onClose
+  onClose,
+  accountMode = false
 } = {}) {
 
   let character = loadCharacter();
@@ -134,6 +145,7 @@ export function createCustomization({
   let selectedHat = character.hat;
 
   let previousFocus = null;
+  let saving = false;
 
   const overlay = document.createElement("div");
 
@@ -685,7 +697,7 @@ function renderColors() {
       name.trim() || "Player";
 
     nameCount.textContent =
-      `${name.length} / 16`;
+      accountMode ? "Account username" : `${name.length} / 16`;
 
     saveButton.disabled =
       !name.trim() ||
@@ -716,7 +728,8 @@ function renderColors() {
   // SAVE CHARACTER
   // ========================================
 
-  function handleSave() {
+  async function handleSave() {
+    if (saving) return;
 
     const name = nameInput.value.trim();
 
@@ -747,38 +760,30 @@ function renderColors() {
       return;
     }
 
+    saving = true;
+    saveButton.disabled = true;
+    message.textContent = "Saving character…";
     try {
-
-      character = saveCharacter({
-
-        name,
-
-        color: selectedColor,
-        hat: selectedHat
-
-      });
-
+      const selection = {name, color: selectedColor, hat: selectedHat};
+      if (accountMode) {
+        character = await onSave(selection);
+      } else {
+        character = saveCharacter(selection);
+        await onSave?.({ ...character });
+      }
     } catch (error) {
 
       message.textContent =
-        "Unable to save character preferences.";
+        error?.message || "Unable to save character preferences.";
 
       message.style.color =
         "#f87171";
 
-      console.warn(error);
-
       return;
+    } finally {
+      saving = false;
+      saveButton.disabled = false;
     }
-
-    // Notify the application of the new character
-
-    if (typeof onSave === "function") {
-
-      onSave({ ...character });
-
-    }
-
     close();
 
   }
@@ -804,6 +809,8 @@ function renderColors() {
     selectedHat = character.hat;
     renderHats();
 
+    nameInput.maxLength = accountMode ? 20 : 16;
+    nameInput.readOnly = accountMode;
     nameInput.value = character.name;
 
     overlay.hidden = false;
@@ -826,7 +833,7 @@ function renderColors() {
 
   function close() {
 
-    if (overlay.hidden) return;
+    if (overlay.hidden || saving) return;
 
     overlay.hidden = true;
 

@@ -11,9 +11,10 @@ import { STATION_V71 } from "./config/stationV71.js";
 
 import { createHome } from "./ui/home.js";
 import { createSettings } from "./ui/settings.js";
+import { createAccount } from "./ui/account.js";
 
 import {
-  createCustomization
+  createCustomization, setAuthenticatedCharacter
 } from "./ui/customize.js";
 
 // ========================================
@@ -188,9 +189,10 @@ let hudObserver = null;
 
 const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ||
-  "http://localhost:3000";
+  (import.meta.env.DEV ? "http://localhost:3000" : window.location.origin);
 
-const socket = io(SERVER_URL);
+// Socket authorization itself is implemented in the next milestone.
+const socket = io(SERVER_URL, { autoConnect: false });
 
 // ========================================
 // DIAGNOSTICS STATUS
@@ -700,19 +702,11 @@ const settings = createSettings({
 // ========================================
 
 const customization = createCustomization({
-
-  onSave: character => {
-
-    home.updateCharacter(character);
-
-    home.showNotification(
-      "Character saved successfully!"
-    );
-
-    console.log(
-      "Character updated:",
-      character
-    );
+  accountMode: true,
+  onSave: async character => {
+    const saved = await account.saveAppearance(character);
+    home.showNotification("Character saved successfully!");
+    return saved;
   },
 
   onClose: () => {
@@ -729,8 +723,8 @@ const customization = createCustomization({
 
 const home = createHome({
 
-  onHost: () => lobby.open("host"),
-  onJoin: () => lobby.open("join"),
+  onHost: () => openAccountLobby("host"),
+  onJoin: () => openAccountLobby("join"),
 
   onCustomize: () => {
 
@@ -743,7 +737,32 @@ const home = createHome({
   }
 });
 
-const lobby=createLobby({socket,onStart:launchGame});
+const lobby=createLobby({socket,onStart:launchGame, accountMode:true});
+const account = createAccount({
+  home: home.element,
+  baseUrl: SERVER_URL,
+  onChange: user => {
+    setAuthenticatedCharacter(user);
+    home.updateCharacter();
+    if (user) {
+      if (!socket.connected && !socket.active) socket.connect();
+    } else {
+      lobby.close();
+      socket.disconnect();
+      setStatus("socket-status", "SIGNED OUT", false);
+    }
+  }
+});
+home.element.addEventListener("sb-account-error", event => home.showNotification(event.detail));
+
+async function openAccountLobby(mode) {
+  if (lobby.isOpen() || game || settings.isOpen() || customization.isOpen()) return;
+  if (await account.refresh()) {
+    if (!settings.isOpen() && !customization.isOpen() && !game) lobby.open(mode);
+  } else {
+    account.open();
+  }
+}
 function onMatchEnded(data){
   if(!activeMatch)return;
   returnToMainMenu();
@@ -805,6 +824,7 @@ document.addEventListener(
 // ========================================
 
 home.show();
+account.refresh();
 
 // ========================================
 // VITE HOT RELOAD CLEANUP
@@ -814,6 +834,8 @@ if (import.meta.hot) {
 
   import.meta.hot.dispose(() => {
 
+    account.destroy();
+    setAuthenticatedCharacter(null);
     clearInterval(healthInterval);
 
     lobby.destroy();
