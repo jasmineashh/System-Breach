@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { STATION_V71 } from "../../client/src/config/stationV71.js";
 import * as rules from "./gameRules.js";
 import * as meetings from "./meetingRules.js";
@@ -40,7 +40,7 @@ function spawnPoints(){
  return points.slice(0,MAX_PLAYERS);
 }
 export class RoomManager{
- constructor({now=Date.now,pick=randomInt}={}){this.rooms=new Map();this.membership=new Map();this.now=now;this.pick=pick;}
+ constructor({now=Date.now,pick=randomInt}={}){this.rooms=new Map();this.membership=new Map();this.accountMembership=new Map();this.now=now;this.pick=pick;}
  roomOf(id){return this.rooms.get(this.membership.get(id))||null;}
  code(){
   for(let n=0;n<100;n++){
@@ -49,21 +49,23 @@ export class RoomManager{
   }throw new Error("Unable to allocate room code");
  }
  character(room,data={}){
-  const name=(typeof data?.name==="string"?data.name.trim().replace(/[\u0000-\u001f\u007f]/g,"").slice(0,16):"")||"Player";
+  const name=(typeof data?.name==="string"?data.name.trim().replace(/[\u0000-\u001f\u007f]/g,"").slice(0,20):"")||"Player";
   const used=new Set([...room.players.values()].map(p=>p.character.color));
   const color=COLORS.includes(data?.color)&&!used.has(data.color)?data.color:COLORS.find(c=>!used.has(c));
   if(!color)return null;
   const hat=HATS.includes(data?.hat)?data.hat:"none";
   return {name,color,hat};
  }
- host(id,data){
+ host(id,data,accountId=null){
+  if(accountId&&this.accountMembership.has(accountId))return fail("This account already occupies a room slot.");
   if(this.roomOf(id))return fail("Leave your current room first.");
   if(this.rooms.size>=100)return fail("Server room capacity reached.");
   const code=this.code(),room={code,hostId:id,phase:"lobby",players:new Map()};
   this.rooms.set(code,room);
-  return this.join(id,code,data);
+  return this.join(id,code,data,accountId);
  }
- join(id,rawCode,data){
+ join(id,rawCode,data,accountId=null){
+  if(accountId&&this.accountMembership.has(accountId))return fail("This account already occupies a room slot.");
   if(this.roomOf(id))return fail("Leave your current room first.");
   const code=cleanCode(rawCode), room=this.rooms.get(code);
   if(!room)return fail("Room not found.");
@@ -71,8 +73,9 @@ export class RoomManager{
   if(room.players.size>=MAX_PLAYERS)return fail("Room is full.");
   const character=this.character(room,data);
   if(!character)return fail("No colors available.");
-  room.players.set(id,{id,character,ready:false,role:null,x:0,y:0,flipX:false,moving:false,lastMoveAt:0,lastPacketAt:0,moveCredit:14,creditAt:0});
+  room.players.set(id,{id,accountId,character,ready:false,role:null,x:0,y:0,flipX:false,moving:false,lastMoveAt:0,lastPacketAt:0,moveCredit:14,creditAt:0});
   this.membership.set(id,code);
+  if(accountId)this.accountMembership.set(accountId,id);
   return {ok:true,room:this.publicRoom(room)};
  }
  ready(id,ready){
@@ -89,7 +92,7 @@ export class RoomManager{
   let i=0;for(const p of room.players.values()){
    p.role=i===rogue?"rogue":"engineer";p.x=picks[i].x;p.y=picks[i].y;p.lastMoveAt=now;p.lastPacketAt=now-100;p.moveCredit=14;p.creditAt=now;i++;
   }
-  room.phase="playing";rules.initializeMatch(room,now);return {ok:true,room:this.publicRoom(room)};
+  room.phase="playing";room.matchId=randomUUID();rules.initializeMatch(room,now);return {ok:true,room:this.publicRoom(room)};
  }
  publicRoom(room){
   const state={code:room.code,hostId:room.hostId,phase:room.phase,players:[...room.players.values()].map(p=>({id:p.id,character:{...p.character},ready:p.ready,...vents.publicPosition(p,this.now()),flipX:p.flipX,moving:p.moving,alive:p.alive??true,bodyVisible:p.bodyVisible??false}))};
@@ -136,10 +139,12 @@ export class RoomManager{
  tick(room){const now=this.now();meetings.tickMeeting(room,now);vents.tickVents(room,now,canMoveTo);}
  leave(id){
   const room=this.roomOf(id);if(!room)return null;
-  const code=room.code;room.players.delete(id);this.membership.delete(id);
+  const code=room.code, departing=room.players.get(id);
+  if(departing?.accountId)this.accountMembership.delete(departing.accountId);
+  room.players.delete(id);this.membership.delete(id);
   if(room.phase==="playing"&&!room.winner){
    const remaining=[...room.players.keys()];
-   for(const other of remaining)this.membership.delete(other);
+   for(const other of remaining){this.membership.delete(other);const accountId=room.players.get(other)?.accountId;if(accountId)this.accountMembership.delete(accountId);}
    this.rooms.delete(code);return {code,ended:true,remaining};
   }
   if(!room.players.size){this.rooms.delete(code);return {code,room:null};}

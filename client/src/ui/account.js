@@ -1,7 +1,7 @@
 import "./account.css";
 import { createAccountApi } from "./accountApi.js";
 
-export function createAccount({ home, baseUrl, onChange }) {
+export function createAccount({ home, baseUrl, onChange, onRecords }) {
   const controller = new AbortController();
   const api = createAccountApi(baseUrl, { signal: controller.signal });
   let user = null, busy = false, destroyed = false, mode = "login";
@@ -12,10 +12,12 @@ export function createAccount({ home, baseUrl, onChange }) {
 
   const bar = document.createElement("div");
   bar.className = "sb-account-bar";
-  bar.innerHTML = '<span class="sb-account-status" role="status"></span><button type="button" class="sb-account-action">Sign in</button>';
+  bar.innerHTML = '<span class="sb-account-status" role="status"></span><button type="button" class="sb-records-action" hidden>Records</button><button type="button" class="sb-account-action">Sign in</button>';
   home.append(bar);
   const statusNode = bar.querySelector(".sb-account-status");
-  const accountButton = bar.querySelector("button");
+  const accountButton = bar.querySelector(".sb-account-action");
+  const recordsButton=bar.querySelector(".sb-records-action");
+  recordsButton.onclick=()=>{if(user&&!busy)onRecords?.();};
 
   const dialog = document.createElement("dialog");
   dialog.className = "sb-auth-dialog";
@@ -46,6 +48,7 @@ export function createAccount({ home, baseUrl, onChange }) {
     statusNode.textContent = user ? user.username : status;
     accountButton.textContent = user ? "Log out" : "Sign in";
     accountButton.disabled = busy;
+    recordsButton.hidden=!user;recordsButton.disabled=busy;
     for (const button of actions) {
       button.disabled = busy || !user;
       button.title = !user ? "Sign in to continue" : "";

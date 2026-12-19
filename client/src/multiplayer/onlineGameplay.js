@@ -163,12 +163,14 @@ export function attachOnlineGameplay(scene,match){
  }
  function showResult(){
   if(result||closed)return;
-  finish(false,false);reveal?.remove();reveal=null;revealTimer?.remove(false);resetKeys();keyboard.enabled=false;
+  finish(false,false);meetingUI.close();reveal?.remove();reveal=null;revealTimer?.remove(false);resetKeys();keyboard.enabled=false;
   result=document.createElement("section");result.className="mp-role-reveal "+(state.winner==="rogue"?"mp-role-rogue":"mp-role-engineer");
   result.innerHTML='<div class="mp-role-content"><small>MISSION RESULTS</small><h1></h1><p></p><button type="button" class="mp-result-button">Return to main menu</button></div>';
   result.querySelector("h1").textContent=state.winner==="rogue"?"ROGUE AGENT WINS":"ENGINEERS WIN";
   result.querySelector("p").textContent=state.winReason||"Match complete.";
-  result.querySelector("button").onclick=()=>match.onLeave?.();document.body.append(result);
+  const button=result.querySelector("button");
+  button.onclick=()=>{if(closed||button.disabled)return;button.disabled=true;match.onLeave?.();};
+  document.body.append(result);button.focus();
  }
  function applyState(next){
   if(closed||next?.code!==match.room.code)return;

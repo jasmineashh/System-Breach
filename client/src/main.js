@@ -12,6 +12,7 @@ import { STATION_V71 } from "./config/stationV71.js";
 import { createHome } from "./ui/home.js";
 import { createSettings } from "./ui/settings.js";
 import { createAccount } from "./ui/account.js";
+import { createRecords } from "./ui/records.js";
 
 import {
   createCustomization, setAuthenticatedCharacter
@@ -191,8 +192,8 @@ const SERVER_URL =
   import.meta.env.VITE_SERVER_URL ||
   (import.meta.env.DEV ? "http://localhost:3000" : window.location.origin);
 
-// Socket authorization itself is implemented in the next milestone.
-const socket = io(SERVER_URL, { autoConnect: false });
+// The server authenticates the HttpOnly session cookie on the socket handshake.
+const socket = io(SERVER_URL, { autoConnect: false, withCredentials: true });
 
 // ========================================
 // DIAGNOSTICS STATUS
@@ -577,7 +578,7 @@ function cleanupGameplayElements() {
   )?.remove();
 
   document.querySelectorAll(
-    ".station-map-overlay"
+    ".station-map-overlay, .mp-role-reveal, .mp-meeting-screen, .mp-game-toast, .mp-field-actions"
   ).forEach(element => {
 
     element.remove();
@@ -598,72 +599,40 @@ function cleanupGameplayElements() {
 
 function returnToMainMenu() {
 
-  if (activeMatch) { socket.emit("room:leave",{}); activeMatch=null; }
-  if (leavingGame) {
-
-    return;
-  }
-
-  settings.close({
-    notify: false,
-    restoreFocus: false
-  });
-
-  hudObserver?.disconnect();
-
-  hudObserver = null;
-
-  if (!game) {
-
-    gameContainer.hidden = true;
-
-    diagnostics.hidden = true;
-
-    home.show();
-
-    return;
-  }
-
+  if (leavingGame) return;
   leavingGame = true;
+  if (activeMatch) {
+    activeMatch = null;
+    if(socket.connected)socket.emit("room:leave",{});
+  }
+  settings.close({notify:false,restoreFocus:false});
+  hudObserver?.disconnect();
+  hudObserver=null;
+  const oldGame=game;
+  const finish=()=>{
+    cleanupGameplayElements();
+    game=null;
+    leavingGame=false;
+    gameContainer.hidden=true;
+    diagnostics.hidden=true;
+    diagnostics.open=false;
+    home.show();
+    home.element.querySelector('[data-action="host"]')?.focus();
+  };
+  if(!oldGame){finish();return;}
 
-  disableGameplayInput();
-
-  const scene = getActiveScene();
-
-  scene?.hud?.closeMap();
-
-  scene?.ec2Interaction?.destroy();
-
-  const oldGame = game;
-
-  oldGame.events.once("destroy", () => {
-
-    queueMicrotask(() => {
-
-      cleanupGameplayElements();
-
-      game = null;
-
-      leavingGame = false;
-
-      gameContainer.hidden = true;
-
-      diagnostics.hidden = true;
-
-      diagnostics.open = false;
-
-      home.show();
-
-      home.element.querySelector(
-        '[data-action="host"]'
-      )?.focus();
-
-      console.log(
-        "System Breach — Returned to main menu"
-      );
-    });
-  });
-
+  // Tear down the result, meeting, mission and socket listeners while scene
+  // resources are still alive. Phaser destroys its scenes on the next frame.
+  const scene=getActiveScene();
+  for(const cleanup of [
+    ()=>disableGameplayInput(),
+    ()=>scene?.hud?.closeMap(),
+    ()=>scene?.onlineGameplay?.destroy(),
+    ()=>scene?.remotePlayers?.destroy(),
+    ()=>scene?.ec2Interaction?.destroy(),
+    ()=>scene?.ventPractice?.destroy?.()
+  ])try{cleanup();}catch{console.warn("Gameplay component cleanup failed.");}
+  oldGame.events.once("destroy",()=>queueMicrotask(finish));
   oldGame.destroy(true);
 }
 
@@ -738,9 +707,11 @@ const home = createHome({
 });
 
 const lobby=createLobby({socket,onStart:launchGame, accountMode:true});
+const records = createRecords({baseUrl: SERVER_URL, onUnauthorized:()=>account.refresh()});
 const account = createAccount({
   home: home.element,
   baseUrl: SERVER_URL,
+  onRecords:()=>{if(account.isSignedIn())records.open();},
   onChange: user => {
     setAuthenticatedCharacter(user);
     home.updateCharacter();
@@ -748,6 +719,7 @@ const account = createAccount({
       if (!socket.connected && !socket.active) socket.connect();
     } else {
       lobby.close();
+      records.close();
       socket.disconnect();
       setStatus("socket-status", "SIGNED OUT", false);
     }
@@ -770,6 +742,16 @@ function onMatchEnded(data){
 }
 socket.on("room:ended",onMatchEnded);
 const onMatchDisconnect=()=>onMatchEnded({message:"Disconnected from the multiplayer server."});
+function onAuthExpired(){
+  onMatchEnded({message:"Session expired. Sign in again."});
+  lobby.close();
+  void account.refresh();
+}
+socket.on("auth:expired",onAuthExpired);
+function onAuthConnectError(error){
+  if(error?.message==="Sign in required")onAuthExpired();
+}
+socket.on("connect_error",onAuthConnectError);
 socket.on("disconnect",onMatchDisconnect);
 
 // ========================================
@@ -834,7 +816,10 @@ if (import.meta.hot) {
 
   import.meta.hot.dispose(() => {
 
+    records.destroy();
     account.destroy();
+    socket.off("auth:expired",onAuthExpired);
+    socket.off("connect_error",onAuthConnectError);
     setAuthenticatedCharacter(null);
     clearInterval(healthInterval);
 

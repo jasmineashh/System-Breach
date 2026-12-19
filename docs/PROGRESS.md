@@ -1,5 +1,26 @@
 # System Breach — Cloud Station 01 | Version 2
 
+## Current local implementation — 20 December 2026
+
+Base Git checkpoint: d9ba70f (login and registration UI, verified by Yara).
+This update has not yet been committed/pushed by the team.
+
+- [x] Step 4.1.7 — Login and registration UI, saved profile (previous checkpoint)
+- [x] Step 4.1.8 — Cookie-authenticated socket connections and canonical account identity
+- [x] Step 4.1.9 — Transactional match records, personal history/stats and leaderboard
+- [x] Step 4.2 — Local S3 archive/outbox, Lambda event aggregation, structured logs/metric output
+- [ ] Step 4.3 — Production preparation intentionally deferred
+- [ ] Step 4.4 — AWS provision and verify intentionally deferred
+- [x] Step 4.5 — Return-to-menu cleanup changes implemented; see verification notes
+- [ ] Step 4.6 — Local documentation prepared; final cloud evidence/video pending
+
+See LOCAL_COMPLETION.md for test evidence, scope and remaining limitations.
+The following is the **historical December 11 checkpoint**, not current status.
+
+---
+
+# System Breach — Cloud Station 01 | Version 2
+
 ## Development Progress — December 11, 2026
 
 ### Completed Phases

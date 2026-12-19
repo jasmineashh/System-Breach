@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#69cfdd"/></marker>
+<style>text{font-family:Arial,sans-serif;fill:#e9f8ff}.h{font-weight:bold;font-size:28px}.label{font-weight:bold;font-size:20px}.sub{font-size:15px;fill:#b6ccd8}.small{font-size:13px;fill:#a4c5d6}.card{fill:#172b3e;stroke:#47758c;stroke-width:2;rx:12}.line{stroke:#69cfdd;stroke-width:2.5;fill:none;marker-end:url(#arrow)}</style></defs>
+<rect width="1200" height="750" fill="#0b1320"/>
+<text x="42" y="52" class="h">System Breach — Planned AWS architecture</text>
+<text x="42" y="80" class="sub">Local integration complete; AWS provisioning and TLS deployment deferred</text>
+<rect x="270" y="108" width="890" height="590" rx="18" fill="#102035" stroke="#4c7896" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="292" y="138" class="label">AWS us-east-1 (not deployed)</text>
+<rect class="card" x="36" y="255" width="200" height="126"/>
+<text x="55" y="287" class="label">Browser</text><text x="55" y="316" class="sub">Vite / Phaser</text><text x="55" y="339" class="sub">4–8 players</text><text x="55" y="362" class="small">Session cookie</text>
+<rect class="card" x="310" y="242" width="245" height="155"/><text x="330" y="275" class="label">Amazon EC2</text><text x="330" y="304" class="sub">Express + Socket.IO</text><text x="330" y="329" class="sub">Authoritative live rooms</text><text x="330" y="354" class="sub">Archive outbox worker</text><text x="330" y="379" class="small">One Node.js process</text>
+<path d="M236 318H310" class="line"/><text x="242" y="296" class="small">HTTPS /</text><text x="242" y="312" class="small">WSS*</text>
+<rect class="card" x="690" y="165" width="255" height="120"/><text x="710" y="197" class="label">Amazon RDS</text><text x="710" y="225" class="sub">Private PostgreSQL</text><text x="710" y="251" class="sub">Users, sessions, matches</text><path class="line" d="M555 266L620 225H690"/><text x="580" y="218" class="small">SQL / TLS*</text>
+<rect class="card" x="690" y="335" width="255" height="120"/><text x="710" y="367" class="label">Amazon S3</text><text x="710" y="396" class="sub">Private match archive</text><text x="710" y="422" class="sub">Immutable analytics records</text><path class="line" d="M555 360L620 395H690"/><text x="583" y="352" class="small">S3 SDK</text>
+<rect class="card" x="690" y="525" width="255" height="110"/><text x="710" y="558" class="label">AWS Lambda</text><text x="710" y="585" class="sub">Aggregate match event</text><text x="710" y="609" class="sub">Idempotent conditional write</text>
+<path class="line" d="M790 455V525"/><text x="710" y="485" class="small">S3 event*</text><path class="line" d="M868 525V455"/><text x="879" y="500" class="small">Analytics</text>
+<rect class="card" x="310" y="525" width="245" height="110"/><text x="330" y="558" class="label">CloudWatch</text><text x="330" y="585" class="sub">Logs and EMF metrics</text><text x="330" y="610" class="small">Collection setup pending</text>
+<path class="line" d="M432 397V525"/><text x="443" y="472" class="small">App logs*</text>
+<path class="line" d="M690 580H555"/><text x="573" y="568" class="small">EMF logs*</text>
+<text x="42" y="728" class="sub">* Planned deployment configuration, not verified live. Missions simulate services; gameplay never mutates actual AWS infrastructure.</text>
+</svg>

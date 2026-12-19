@@ -52,7 +52,7 @@ export function createLobby({socket,onStart,onCancel,accountMode=false}){
   $("h2").textContent=kind==="host"?"Create private room":"Join private room";
   $(".mp-name").maxLength=accountMode?20:16;
   $(".mp-name").readOnly=accountMode;
-  $(".mp-name").value=accountMode?character.name.slice(0,16):character.name;
+  $(".mp-name").value=character.name;
   $(".mp-join-code").hidden=kind==="host";
   $(".mp-action").textContent=kind==="host"?"Create room":"Join room";
   $(".mp-action").onclick=()=>{

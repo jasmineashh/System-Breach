@@ -5,12 +5,16 @@ import dotenv from "dotenv";
 import { attachSocketRooms } from "./multiplayer/socketRooms.js";
 import { openDatabase } from "./auth/database.js";
 import { createAuthRouter } from "./auth/routes.js";
+import { installSocketAuth } from "./auth/socketAuth.js";
+import { createMatchRouter } from "./matches/routes.js";
+import { createMatchRecorder } from "./matches/records.js";
+import { createS3Archive, startArchiveWorker } from "./cloud/archive.js";
 
 dotenv.config({ quiet: true });
 
 // Phase 4.1A: do not deploy until socket identity and production TLS are integrated.
 if (process.env.NODE_ENV === "production" || !["127.0.0.1", "localhost", "::1"].includes(process.env.HOST || "127.0.0.1")) {
-    throw new Error("Phase 4.1A is local-only; production deployment is not yet enabled.");
+    throw new Error("Local-only; production TLS/deployment preparation is not yet enabled.");
 }
 const db = process.env.DATABASE_URL ? await openDatabase(process.env.DATABASE_URL) : null;
 
@@ -25,9 +29,11 @@ const CLIENT_ORIGIN =
 const io = new Server(httpServer, {
     cors: {
         origin: CLIENT_ORIGIN,
-        methods: ["GET", "POST"]
-    }
+        methods: ["GET", "POST"], credentials: true
+    },
+    allowRequest: (req,callback)=>callback(null,req.headers.origin===CLIENT_ORIGIN)
 });
+const socketAuth=installSocketAuth(io,db,{origin:CLIENT_ORIGIN});
 
 app.use((req, res, next) => {
     if (req.headers.origin === CLIENT_ORIGIN) {
@@ -44,8 +50,9 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: "16kb" }));
 
-if (db) app.use("/api/auth", createAuthRouter(db, { origin: CLIENT_ORIGIN }));
+if (db) app.use("/api/auth", createAuthRouter(db, { origin: CLIENT_ORIGIN, onRevoke: socketAuth.revoke }));
 else app.use("/api/auth", (req, res) => res.status(503).json({ error: "Database not configured" }));
+app.use("/api/matches",createMatchRouter(db,{origin:CLIENT_ORIGIN}));
 app.get("/api/db/health", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     if (!db) return res.status(503).json({ status: "unconfigured" });
@@ -79,7 +86,10 @@ io.on("connection", (socket) => {
     });
 });
 
-attachSocketRooms(io);
+const recorder=createMatchRecorder(db);
+const bucket=process.env.SB_ARCHIVE_BUCKET;
+if(bucket&&db)startArchiveWorker(db,createS3Archive({bucket}));
+attachSocketRooms(io,{onFinished:room=>recorder.record(room)});
 
 httpServer.listen(PORT, process.env.HOST || "127.0.0.1", () => {
     console.log("======================================");

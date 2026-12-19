@@ -1,17 +1,12 @@
 import express from "express";
 import { randomUUID } from "node:crypto";
-import { hashPassword, verifyPassword, normalizeRegistration, validPassword, newToken, tokenHash, validToken, validAppearance } from "./security.js";
+import { hashPassword, verifyPassword, normalizeRegistration, validPassword, newToken, tokenHash, validAppearance } from "./security.js";
 
-const cookieName = "sb_session";
+import {COOKIE_NAME as cookieName, readSessionToken, lookupSession} from "./session.js";
 const sessionMs = 7*24*60*60*1000;
 const safeFields = "id, username, email, color, hat, created_at";
 const publicUser = row => ({id:row.id, username:row.username, email:row.email, color:row.color, hat:row.hat, createdAt:row.created_at});
-function readCookie(req) {
-  const matches = (req.headers.cookie || "").split(";").map(s=>s.trim()).filter(s=>s.startsWith(cookieName+"="));
-  const token = matches.length === 1 ? matches[0].slice(cookieName.length+1) : "";
-  return validToken(token) ? token : null;
-}
-export function createAuthRouter(db, {origin, secure=false}) {
+export function createAuthRouter(db, {origin, secure=false, onRevoke=()=>{}}) {
   const router = express.Router();
   const cookieOptions = {httpOnly:true,sameSite:"strict",secure,path:"/"};
   // Single-node defense: bounded rate counters and four concurrent Argon2 operations.
@@ -46,14 +41,15 @@ export function createAuthRouter(db, {origin, secure=false}) {
     try { await handler(req,res,next); } finally { active--; }
   };
   async function sessionUser(req) {
-    const token=readCookie(req);
-    if (!token) return null;
-    const result=await db.query("SELECT u.id, u.username, u.email, u.color, u.hat, u.created_at FROM sb_sessions s JOIN sb_users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()",[tokenHash(token)]);
-    return result.rows[0]||null;
+    return (await lookupSession(db,req.headers.cookie))?.user||null;
   }
   async function issueSession(req,res,user) {
-    const prior=readCookie(req);
-    if (prior) await db.query("DELETE FROM sb_sessions WHERE token_hash=$1",[tokenHash(prior)]);
+    const prior=readSessionToken(req.headers.cookie);
+    if (prior) {
+      const hash=tokenHash(prior);
+      await db.query("DELETE FROM sb_sessions WHERE token_hash=$1",[hash]);
+      onRevoke(hash);
+    }
     await db.query("DELETE FROM sb_sessions WHERE expires_at<=now()");
     const token=newToken();
     await db.query("INSERT INTO sb_sessions(token_hash,user_id,expires_at) VALUES ($1,$2,$3)",[tokenHash(token),user.id,new Date(Date.now()+sessionMs)]);
@@ -100,8 +96,12 @@ export function createAuthRouter(db, {origin, secure=false}) {
     res.json({user:publicUser(result.rows[0])});
   });
   router.post("/logout",async(req,res)=>{
-    const token=readCookie(req);
-    if(token) await db.query("DELETE FROM sb_sessions WHERE token_hash=$1",[tokenHash(token)]);
+    const token=readSessionToken(req.headers.cookie);
+    if(token) {
+      const hash=tokenHash(token);
+      await db.query("DELETE FROM sb_sessions WHERE token_hash=$1",[hash]);
+      onRevoke(hash);
+    }
     res.clearCookie(cookieName,cookieOptions);
     res.json({ok:true});
   });
