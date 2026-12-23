@@ -188,13 +188,18 @@ let hudObserver = null;
 // BACKEND CONNECTION
 // ========================================
 
-const SERVER_URL =
-  import.meta.env.VITE_SERVER_URL ||
-  (import.meta.env.DEV ? "http://localhost:3000" : window.location.origin);
+const SERVER_URL = import.meta.env.DEV
+  ? (import.meta.env.VITE_SERVER_URL || "http://localhost:3000")
+  : window.location.origin;
 
-// The server authenticates the HttpOnly session cookie on the socket handshake.
-const socket = io(SERVER_URL, { autoConnect: false, withCredentials: true });
-
+// Preserve authenticated socket sessions.
+const socket = io(SERVER_URL, {
+  autoConnect: false,
+  withCredentials: true,
+  ...(import.meta.env.PROD
+    ? { transports: ["websocket"] }
+    : {})
+});
 // ========================================
 // DIAGNOSTICS STATUS
 // ========================================

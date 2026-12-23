@@ -1,0 +1,23 @@
+[Unit]
+Description=System Breach Version 2 game server
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=system-breach
+Group=system-breach
+WorkingDirectory=/opt/system-breach/app/server
+EnvironmentFile=/etc/system-breach/app.env
+ExecStart=/opt/system-breach/node/bin/node /opt/system-breach/app/server/index.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

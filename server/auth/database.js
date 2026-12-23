@@ -1,8 +1,12 @@
 import pg from "pg";
 import {readFile} from "node:fs/promises";
 
-export async function openDatabase(connectionString) {
-  const pool = new pg.Pool({connectionString, max: 10, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000});
+export async function openDatabase(connectionString, tlsOptions) {
+  const pool = new pg.Pool({
+    connectionString,
+    ...(tlsOptions ? {ssl: tlsOptions} : {}),
+    max: 10, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000
+  });
   pool.on("error", () => console.error("An idle PostgreSQL connection failed."));
   let client;
   try {
@@ -16,6 +20,6 @@ export async function openDatabase(connectionString) {
   } catch {
     if (client) { try { await client.query("ROLLBACK"); } catch {} client.release(true); }
     await pool.end();
-    throw new Error("Database connection or schema initialization failed. Check local configuration.");
+    throw new Error("Database connection or schema initialization failed. Check configuration and TLS.");
   }
 }
